@@ -2,7 +2,7 @@
 
 Multi-format programmatic video studio built with **Remotion 4 + React 19 + TypeScript + Zod**, supporting **16:9, 9:16, 1:1, and 4:5** explainers, UI product demos, 3D `.glb` showcases, and AI-matted real-footage edits from clean JSON storyboards.
 
-Includes a portable AI coding-agent skill at [`.agents/skills/video-producer/SKILL.md`](.agents/skills/video-producer/SKILL.md) (works out-of-the-box with Antigravity, Claude Code, Cursor, and Codex).
+Includes a portable AI coding-agent skill at [`.agents/skills/video-producer/SKILL.md`](.agents/skills/video-producer/SKILL.md) (works out-of-the-box with GitHub Copilot, Antigravity, Claude Code, Cursor, and Codex).
 
 ## Features
 
@@ -92,6 +92,37 @@ pnpm render:final my-demo
     ├── projects.ts                 # Registered Studio compositions
     └── Root.tsx                    # Remotion Root
 ```
+
+## AI Agent Optimization Plan (Model & Subagent Routing)
+
+AI coding agents (GitHub Copilot, Claude Code, Antigravity, Cursor, Codex) working in this repository should follow this **model-agnostic** routing plan to maximize visual quality while minimizing token / AI Credit consumption.
+
+### 1. Capability-Tier Routing by Phase
+
+Select the lightest model tier that fits each phase (instead of using a top-tier reasoning model for the entire pipeline):
+
+| Production Phase | Target Tier | Required Capabilities | Rationale |
+| :--- | :--- | :--- | :--- |
+| **Pre-production, Script Polish, & New Custom Visual Pack** (`src/packs/<name>/`) | **Frontier / High-Reasoning** | Strong design sense, SVG/React layout math, long-horizon planning | Nails hook pacing, accurate OS/UI mockups, 3D Clay vector craft, and `sceneDurationSec` motion timing in 1–2 passes. |
+| **Multi-file Refactor & Visual QA Inspection** (`out/<slug>-preview/*.png`) | **Balanced / Multimodal** | Vision support + solid TypeScript/Remotion accuracy | Reliably inspects rendered frames for overlap/clipping and applies multi-file fixes at moderate cost. |
+| **Storyboard JSON Edits & CLI Pipeline** (`storyboard.json`, TTS, Render, Typecheck) | **Fast / Low-Cost** | Fast tool calling + strict JSON/schema adherence | Orders of magnitude cheaper for copy tweaks, SFX timing, `pnpm new`, `pnpm gen:tts`, `pnpm typecheck`, and `pnpm render:video`. |
+
+### 2. Subagent Delegation Rules
+
+Use subagents only when they reduce main-thread context bloat or parallelize independent work:
+
+- **Codebase / Asset Research Subagent** *(Fast / read-only tier)*: Explore `src/core/schema.ts`, `src/primitives/`, `src/packs/`, and `public/assets/` and return a compact summary instead of dumping full files into the main context.
+- **Parallel Pack Builder Subagents** *(Balanced or Frontier tier)*: When creating a large custom visual pack (6+ unique scenes), split independent scene modules (e.g., `ScenesA.tsx` and `ScenesB.tsx`) across parallel subagents sharing a strict prop contract (`sceneDurationSec`, `theme`, `accentColor`).
+- **Image / Media Subagent** *(Dedicated image-generation model)*: Invoke only when genuine raster photography/illustrations are needed. For SaaS/UI explainers, prefer animated vector 3D Clay + `lucide-react` icons (zero external API latency, crisp at any scale).
+- **Do NOT spawn subagents for:** Single CLI commands (`pnpm gen:tts`, `pnpm render:video`, `pnpm typecheck`), minor `storyboard.json` edits, or 1-file fixes — execute directly to avoid subagent startup overhead.
+
+### 3. Context & Cost Guardrails
+
+1. **One Video = One Fresh Chat:** Start a new session per video (or compact before context reaches **`80k–100k` tokens**). Staying below long-context thresholds avoids steep pricing jumps on fast models and prevents cache-read inflation on high-reasoning models.
+2. **Draft-First Gate:** Always render `pnpm render:video <slug>` (`720p · 30fps`) and inspect only 2–4 key midpoint frames from `out/<slug>-preview/` before ever running `pnpm render:final <slug>` (`1080p · 60fps`).
+3. **Incremental TTS:** Rely on `.tts-cache.json` or pass `--scene=<id>` (`pnpm gen:tts <slug> --scene=scene-2`) when editing individual scenes.
+4. **Keep Command Output Lean:** TTS, SFX generation, typecheck, and Remotion rendering run locally (`0` LLM tokens). Only inspect error tails when a command exits non-zero.
+5. **Recommended Hybrid Workflow:** Use a **Frontier / High-Reasoning** model for Step 1 (script + custom TSX pack design) → switch to a **Balanced** model for Visual QA → use a **Fast / Low-Cost** model for Step 2 (JSON copy/SFX tuning, TTS, Draft render, and minor fixes).
 
 ## License
 
