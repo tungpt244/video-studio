@@ -1,0 +1,56 @@
+{
+  "name": "video-studio",
+  "version": "1.0.0",
+  "description": "Multi-format programmatic video studio built with Remotion, React, TypeScript, Edge TTS, 3D GLB, and AI video matting.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "doctor": "tsx scripts/doctor.ts",
+    "new": "tsx scripts/new-project.ts",
+    "studio": "remotion studio src/index.ts --no-open --port=3000",
+    "studio:open": "remotion studio src/index.ts --port=3000",
+    "typecheck": "tsc --noEmit",
+    "gen:tts": "tsx scripts/generate-tts.ts",
+    "gen:sfx": "tsx scripts/generate-sfx.ts",
+    "matte:video": "tsx scripts/matte-video.ts",
+    "preview:frames": "tsx scripts/preview-frames.ts",
+    "render:video": "tsx scripts/render-video.ts",
+    "render:final": "tsx scripts/render-video.ts --final"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@mediabunny/server": "^1.66.5",
+    "@react-three/fiber": "^9.8.2",
+    "@remotion/cli": "^4.0.548",
+    "@remotion/effects": "^4.0.548",
+    "@remotion/google-fonts": "^4.0.548",
+    "@remotion/media": "^4.0.548",
+    "@remotion/media-utils": "^4.0.548",
+    "@remotion/noise": "4.0.548",
+    "@remotion/paths": "4.0.548",
+    "@remotion/three": "^4.0.548",
+    "@remotion/transitions": "^4.0.548",
+    "@remotion/video-matting": "^4.0.548",
+    "@remotion/zod-types": "4.0.548",
+    "lucide-react": "^1.88.0",
+    "mediabunny": "^1.66.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548",
+    "three": "^0.187.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
+    "music-metadata": "^13.0.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

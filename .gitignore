@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Rendered videos & preview frames
+out/
+
+# Local agent memory & personal settings
+memory/
+.claude/settings.local.json
+
+# TTS caches & environment secrets
+**/.tts-cache.json
+.env
+.env.*
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*

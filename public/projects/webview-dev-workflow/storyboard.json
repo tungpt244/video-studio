@@ -1,0 +1,1573 @@
+{
+  "slug": "webview-dev-workflow",
+  "title": "Tối ưu Quy trình Phát triển Giao diện trên WebView",
+  "theme": "clean-light",
+  "captionStyle": "subtitle-bar",
+  "voice": "vi-VN-NamMinhNeural",
+  "rate": "+8%",
+  "bgmPath": "assets/bgm/bgm-tech.wav",
+  "sfxEnabled": true,
+  "fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "transitionFrames": 24,
+  "accentColor": "#0284C7",
+  "scenes": [
+    {
+      "id": "scene-1",
+      "type": "webview-visual",
+      "visualId": "wv-old-loop",
+      "transition": "slide",
+      "badge": "01 · VẤN ĐỀ HIỆN TẠI",
+      "headline": "Sửa một nút bấm, chờ cả vòng lặp",
+      "subtext": "Sửa code → Build → Đẩy vào app → Mở lại và bấm từ đầu.",
+      "narration": "Chỉ muốn chỉnh nhẹ một nút bấm trên giao diện, nhưng lập trình viên phải sửa code, chờ build lại toàn bộ, rồi đẩy vào ứng dụng. Sau đó mở lại app, bấm từng bước tới đúng màn hình để kiểm tra. Cứ lặp đi lặp lại như vậy rất tốn thời gian.",
+      "durationInFrames": 884,
+      "words": [
+        {
+          "word": "Chỉ",
+          "startMs": 40,
+          "endMs": 262
+        },
+        {
+          "word": "muốn",
+          "startMs": 262,
+          "endMs": 558
+        },
+        {
+          "word": "chỉnh",
+          "startMs": 558,
+          "endMs": 929
+        },
+        {
+          "word": "nhẹ",
+          "startMs": 929,
+          "endMs": 1151
+        },
+        {
+          "word": "một",
+          "startMs": 1151,
+          "endMs": 1373
+        },
+        {
+          "word": "nút",
+          "startMs": 1373,
+          "endMs": 1595
+        },
+        {
+          "word": "bấm",
+          "startMs": 1595,
+          "endMs": 1817
+        },
+        {
+          "word": "trên",
+          "startMs": 1817,
+          "endMs": 2114
+        },
+        {
+          "word": "giao",
+          "startMs": 2114,
+          "endMs": 2410
+        },
+        {
+          "word": "diện,",
+          "startMs": 2410,
+          "endMs": 2810
+        },
+        {
+          "word": "nhưng",
+          "startMs": 2810,
+          "endMs": 3180
+        },
+        {
+          "word": "lập",
+          "startMs": 3180,
+          "endMs": 3402
+        },
+        {
+          "word": "trình",
+          "startMs": 3402,
+          "endMs": 3773
+        },
+        {
+          "word": "viên",
+          "startMs": 3773,
+          "endMs": 4069
+        },
+        {
+          "word": "phải",
+          "startMs": 4069,
+          "endMs": 4365
+        },
+        {
+          "word": "sửa",
+          "startMs": 4365,
+          "endMs": 4587
+        },
+        {
+          "word": "code,",
+          "startMs": 4587,
+          "endMs": 4987
+        },
+        {
+          "word": "chờ",
+          "startMs": 4987,
+          "endMs": 5209
+        },
+        {
+          "word": "build",
+          "startMs": 5209,
+          "endMs": 5580
+        },
+        {
+          "word": "lại",
+          "startMs": 5580,
+          "endMs": 5802
+        },
+        {
+          "word": "toàn",
+          "startMs": 5802,
+          "endMs": 6098
+        },
+        {
+          "word": "bộ,",
+          "startMs": 6098,
+          "endMs": 6350
+        },
+        {
+          "word": "rồi",
+          "startMs": 6350,
+          "endMs": 6572
+        },
+        {
+          "word": "đẩy",
+          "startMs": 6572,
+          "endMs": 6794
+        },
+        {
+          "word": "vào",
+          "startMs": 6794,
+          "endMs": 7017
+        },
+        {
+          "word": "ứng",
+          "startMs": 7017,
+          "endMs": 7239
+        },
+        {
+          "word": "dụng.",
+          "startMs": 7239,
+          "endMs": 7757
+        },
+        {
+          "word": "Sau",
+          "startMs": 7757,
+          "endMs": 7979
+        },
+        {
+          "word": "đó",
+          "startMs": 7979,
+          "endMs": 8127
+        },
+        {
+          "word": "mở",
+          "startMs": 8127,
+          "endMs": 8276
+        },
+        {
+          "word": "lại",
+          "startMs": 8276,
+          "endMs": 8498
+        },
+        {
+          "word": "app,",
+          "startMs": 8498,
+          "endMs": 8824
+        },
+        {
+          "word": "bấm",
+          "startMs": 8824,
+          "endMs": 9046
+        },
+        {
+          "word": "từng",
+          "startMs": 9046,
+          "endMs": 9342
+        },
+        {
+          "word": "bước",
+          "startMs": 9342,
+          "endMs": 9638
+        },
+        {
+          "word": "tới",
+          "startMs": 9638,
+          "endMs": 9860
+        },
+        {
+          "word": "đúng",
+          "startMs": 9860,
+          "endMs": 10157
+        },
+        {
+          "word": "màn",
+          "startMs": 10157,
+          "endMs": 10379
+        },
+        {
+          "word": "hình",
+          "startMs": 10379,
+          "endMs": 10675
+        },
+        {
+          "word": "để",
+          "startMs": 10675,
+          "endMs": 10823
+        },
+        {
+          "word": "kiểm",
+          "startMs": 10823,
+          "endMs": 11119
+        },
+        {
+          "word": "tra.",
+          "startMs": 11119,
+          "endMs": 11564
+        },
+        {
+          "word": "Cứ",
+          "startMs": 11564,
+          "endMs": 11712
+        },
+        {
+          "word": "lặp",
+          "startMs": 11712,
+          "endMs": 11934
+        },
+        {
+          "word": "đi",
+          "startMs": 11934,
+          "endMs": 12082
+        },
+        {
+          "word": "lặp",
+          "startMs": 12082,
+          "endMs": 12304
+        },
+        {
+          "word": "lại",
+          "startMs": 12304,
+          "endMs": 12527
+        },
+        {
+          "word": "như",
+          "startMs": 12527,
+          "endMs": 12749
+        },
+        {
+          "word": "vậy",
+          "startMs": 12749,
+          "endMs": 12971
+        },
+        {
+          "word": "rất",
+          "startMs": 12971,
+          "endMs": 13193
+        },
+        {
+          "word": "tốn",
+          "startMs": 13193,
+          "endMs": 13415
+        },
+        {
+          "word": "thời",
+          "startMs": 13415,
+          "endMs": 13712
+        },
+        {
+          "word": "gian.",
+          "startMs": 13712,
+          "endMs": 14230
+        }
+      ],
+      "audioPath": "projects/webview-dev-workflow/audio/scene-1.mp3",
+      "sfx": [
+        {
+          "atMs": 2600,
+          "sound": "pop",
+          "volume": 0.2
+        },
+        {
+          "atMs": 5500,
+          "sound": "whoosh",
+          "volume": 0.2
+        },
+        {
+          "atMs": 9200,
+          "sound": "click",
+          "volume": 0.25
+        },
+        {
+          "atMs": 10200,
+          "sound": "click",
+          "volume": 0.25
+        }
+      ]
+    },
+    {
+      "id": "scene-2",
+      "type": "webview-visual",
+      "visualId": "wv-browser-limit",
+      "transition": "wipe",
+      "badge": "02 · GIỚI HẠN TRÌNH DUYỆT",
+      "headline": "Sao không chạy run serve trên trình duyệt?",
+      "subtext": "Chạy độc lập ngoài trình duyệt sẽ không có dữ liệu thật từ app.",
+      "narration": "Vậy sao không chạy web trực tiếp trên trình duyệt cho nhanh? Nghe có vẻ tiện, nhưng trình duyệt chạy độc lập sẽ không có dữ liệu thật như danh sách món hay cấu hình từ app. Thiếu dữ liệu thật thì không thể kiểm tra đúng thực tế.",
+      "durationInFrames": 776,
+      "words": [
+        {
+          "word": "Vậy",
+          "startMs": 40,
+          "endMs": 239
+        },
+        {
+          "word": "sao",
+          "startMs": 239,
+          "endMs": 439
+        },
+        {
+          "word": "không",
+          "startMs": 439,
+          "endMs": 771
+        },
+        {
+          "word": "chạy",
+          "startMs": 771,
+          "endMs": 1037
+        },
+        {
+          "word": "web",
+          "startMs": 1037,
+          "endMs": 1236
+        },
+        {
+          "word": "trực",
+          "startMs": 1236,
+          "endMs": 1502
+        },
+        {
+          "word": "tiếp",
+          "startMs": 1502,
+          "endMs": 1768
+        },
+        {
+          "word": "trên",
+          "startMs": 1768,
+          "endMs": 2034
+        },
+        {
+          "word": "trình",
+          "startMs": 2034,
+          "endMs": 2366
+        },
+        {
+          "word": "duyệt",
+          "startMs": 2366,
+          "endMs": 2699
+        },
+        {
+          "word": "cho",
+          "startMs": 2699,
+          "endMs": 2898
+        },
+        {
+          "word": "nhanh?",
+          "startMs": 2898,
+          "endMs": 3430
+        },
+        {
+          "word": "Nghe",
+          "startMs": 3430,
+          "endMs": 3696
+        },
+        {
+          "word": "có",
+          "startMs": 3696,
+          "endMs": 3829
+        },
+        {
+          "word": "vẻ",
+          "startMs": 3829,
+          "endMs": 3962
+        },
+        {
+          "word": "tiện,",
+          "startMs": 3962,
+          "endMs": 4321
+        },
+        {
+          "word": "nhưng",
+          "startMs": 4321,
+          "endMs": 4653
+        },
+        {
+          "word": "trình",
+          "startMs": 4653,
+          "endMs": 4985
+        },
+        {
+          "word": "duyệt",
+          "startMs": 4985,
+          "endMs": 5318
+        },
+        {
+          "word": "chạy",
+          "startMs": 5318,
+          "endMs": 5584
+        },
+        {
+          "word": "độc",
+          "startMs": 5584,
+          "endMs": 5783
+        },
+        {
+          "word": "lập",
+          "startMs": 5783,
+          "endMs": 5982
+        },
+        {
+          "word": "sẽ",
+          "startMs": 5982,
+          "endMs": 6115
+        },
+        {
+          "word": "không",
+          "startMs": 6115,
+          "endMs": 6448
+        },
+        {
+          "word": "có",
+          "startMs": 6448,
+          "endMs": 6581
+        },
+        {
+          "word": "dữ",
+          "startMs": 6581,
+          "endMs": 6714
+        },
+        {
+          "word": "liệu",
+          "startMs": 6714,
+          "endMs": 6979
+        },
+        {
+          "word": "thật",
+          "startMs": 6979,
+          "endMs": 7245
+        },
+        {
+          "word": "như",
+          "startMs": 7245,
+          "endMs": 7445
+        },
+        {
+          "word": "danh",
+          "startMs": 7445,
+          "endMs": 7711
+        },
+        {
+          "word": "sách",
+          "startMs": 7711,
+          "endMs": 7977
+        },
+        {
+          "word": "món",
+          "startMs": 7977,
+          "endMs": 8176
+        },
+        {
+          "word": "hay",
+          "startMs": 8176,
+          "endMs": 8375
+        },
+        {
+          "word": "cấu",
+          "startMs": 8375,
+          "endMs": 8575
+        },
+        {
+          "word": "hình",
+          "startMs": 8575,
+          "endMs": 8841
+        },
+        {
+          "word": "từ",
+          "startMs": 8841,
+          "endMs": 8974
+        },
+        {
+          "word": "app.",
+          "startMs": 8974,
+          "endMs": 9372
+        },
+        {
+          "word": "Thiếu",
+          "startMs": 9372,
+          "endMs": 9705
+        },
+        {
+          "word": "dữ",
+          "startMs": 9705,
+          "endMs": 9838
+        },
+        {
+          "word": "liệu",
+          "startMs": 9838,
+          "endMs": 10104
+        },
+        {
+          "word": "thật",
+          "startMs": 10104,
+          "endMs": 10369
+        },
+        {
+          "word": "thì",
+          "startMs": 10369,
+          "endMs": 10569
+        },
+        {
+          "word": "không",
+          "startMs": 10569,
+          "endMs": 10901
+        },
+        {
+          "word": "thể",
+          "startMs": 10901,
+          "endMs": 11101
+        },
+        {
+          "word": "kiểm",
+          "startMs": 11101,
+          "endMs": 11366
+        },
+        {
+          "word": "tra",
+          "startMs": 11366,
+          "endMs": 11566
+        },
+        {
+          "word": "đúng",
+          "startMs": 11566,
+          "endMs": 11832
+        },
+        {
+          "word": "thực",
+          "startMs": 11832,
+          "endMs": 12098
+        },
+        {
+          "word": "tế.",
+          "startMs": 12098,
+          "endMs": 12430
+        }
+      ],
+      "audioPath": "projects/webview-dev-workflow/audio/scene-2.mp3",
+      "sfx": [
+        {
+          "atMs": 1850,
+          "sound": "pop",
+          "volume": 0.25
+        }
+      ]
+    },
+    {
+      "id": "scene-3",
+      "type": "webview-visual",
+      "visualId": "wv-intro",
+      "transition": "fade",
+      "badge": "03 · BẢN CHẤT WEBVIEW",
+      "headline": "Thực chất giao diện app là một trang web",
+      "subtext": "Chạy trong khung WebView trên Windows WPF và Android Tablet.",
+      "narration": "Chìa khoá nằm ở bản chất của WebView. Giao diện trên app Windows và máy tính bảng Android thực chất chỉ là một trang web nhúng bên trong. Thay vì đọc bộ file đóng gói cố định, ta có thể đổi nguồn hiển thị cho nó.",
+      "durationInFrames": 796,
+      "words": [
+        {
+          "word": "Chìa",
+          "startMs": 40,
+          "endMs": 332
+        },
+        {
+          "word": "khoá",
+          "startMs": 332,
+          "endMs": 624
+        },
+        {
+          "word": "nằm",
+          "startMs": 624,
+          "endMs": 843
+        },
+        {
+          "word": "ở",
+          "startMs": 843,
+          "endMs": 989
+        },
+        {
+          "word": "bản",
+          "startMs": 989,
+          "endMs": 1208
+        },
+        {
+          "word": "chất",
+          "startMs": 1208,
+          "endMs": 1499
+        },
+        {
+          "word": "của",
+          "startMs": 1499,
+          "endMs": 1718
+        },
+        {
+          "word": "WebView.",
+          "startMs": 1718,
+          "endMs": 2448
+        },
+        {
+          "word": "Giao",
+          "startMs": 2448,
+          "endMs": 2740
+        },
+        {
+          "word": "diện",
+          "startMs": 2740,
+          "endMs": 3032
+        },
+        {
+          "word": "trên",
+          "startMs": 3032,
+          "endMs": 3324
+        },
+        {
+          "word": "app",
+          "startMs": 3324,
+          "endMs": 3543
+        },
+        {
+          "word": "Windows",
+          "startMs": 3543,
+          "endMs": 4053
+        },
+        {
+          "word": "và",
+          "startMs": 4053,
+          "endMs": 4199
+        },
+        {
+          "word": "máy",
+          "startMs": 4199,
+          "endMs": 4418
+        },
+        {
+          "word": "tính",
+          "startMs": 4418,
+          "endMs": 4710
+        },
+        {
+          "word": "bảng",
+          "startMs": 4710,
+          "endMs": 5002
+        },
+        {
+          "word": "Android",
+          "startMs": 5002,
+          "endMs": 5513
+        },
+        {
+          "word": "thực",
+          "startMs": 5513,
+          "endMs": 5805
+        },
+        {
+          "word": "chất",
+          "startMs": 5805,
+          "endMs": 6097
+        },
+        {
+          "word": "chỉ",
+          "startMs": 6097,
+          "endMs": 6315
+        },
+        {
+          "word": "là",
+          "startMs": 6315,
+          "endMs": 6461
+        },
+        {
+          "word": "một",
+          "startMs": 6461,
+          "endMs": 6680
+        },
+        {
+          "word": "trang",
+          "startMs": 6680,
+          "endMs": 7045
+        },
+        {
+          "word": "web",
+          "startMs": 7045,
+          "endMs": 7264
+        },
+        {
+          "word": "nhúng",
+          "startMs": 7264,
+          "endMs": 7629
+        },
+        {
+          "word": "bên",
+          "startMs": 7629,
+          "endMs": 7848
+        },
+        {
+          "word": "trong.",
+          "startMs": 7848,
+          "endMs": 8432
+        },
+        {
+          "word": "Thay",
+          "startMs": 8432,
+          "endMs": 8723
+        },
+        {
+          "word": "vì",
+          "startMs": 8723,
+          "endMs": 8869
+        },
+        {
+          "word": "đọc",
+          "startMs": 8869,
+          "endMs": 9088
+        },
+        {
+          "word": "bộ",
+          "startMs": 9088,
+          "endMs": 9234
+        },
+        {
+          "word": "file",
+          "startMs": 9234,
+          "endMs": 9526
+        },
+        {
+          "word": "đóng",
+          "startMs": 9526,
+          "endMs": 9818
+        },
+        {
+          "word": "gói",
+          "startMs": 9818,
+          "endMs": 10037
+        },
+        {
+          "word": "cố",
+          "startMs": 10037,
+          "endMs": 10183
+        },
+        {
+          "word": "định,",
+          "startMs": 10183,
+          "endMs": 10577
+        },
+        {
+          "word": "ta",
+          "startMs": 10577,
+          "endMs": 10723
+        },
+        {
+          "word": "có",
+          "startMs": 10723,
+          "endMs": 10869
+        },
+        {
+          "word": "thể",
+          "startMs": 10869,
+          "endMs": 11088
+        },
+        {
+          "word": "đổi",
+          "startMs": 11088,
+          "endMs": 11307
+        },
+        {
+          "word": "nguồn",
+          "startMs": 11307,
+          "endMs": 11671
+        },
+        {
+          "word": "hiển",
+          "startMs": 11671,
+          "endMs": 11963
+        },
+        {
+          "word": "thị",
+          "startMs": 11963,
+          "endMs": 12182
+        },
+        {
+          "word": "cho",
+          "startMs": 12182,
+          "endMs": 12401
+        },
+        {
+          "word": "nó.",
+          "startMs": 12401,
+          "endMs": 12766
+        }
+      ],
+      "audioPath": "projects/webview-dev-workflow/audio/scene-3.mp3",
+      "sfx": [
+        {
+          "atMs": 5200,
+          "sound": "chime",
+          "volume": 0.25
+        }
+      ]
+    },
+    {
+      "id": "scene-4",
+      "type": "webview-visual",
+      "visualId": "wv-lan-bridge",
+      "transition": "slide",
+      "badge": "04 · GIẢI PHÁP MỚI",
+      "headline": "Nối thẳng WebView tới máy Dev qua LAN",
+      "subtext": "App vẫn cấp đủ dữ liệu thật · Giao diện lấy trực tiếp từ máy Dev.",
+      "narration": "Khi đang làm việc, chỉ cần nối thẳng WebView vào môi trường web dev trên máy lập trình viên qua mạng nội bộ. Ứng dụng vẫn truyền đủ dữ liệu thật như bình thường, còn giao diện thì luôn là bản mới nhất.",
+      "durationInFrames": 670,
+      "words": [
+        {
+          "word": "Khi",
+          "startMs": 100,
+          "endMs": 332
+        },
+        {
+          "word": "đang",
+          "startMs": 332,
+          "endMs": 506
+        },
+        {
+          "word": "làm",
+          "startMs": 505,
+          "endMs": 667
+        },
+        {
+          "word": "việc",
+          "startMs": 667,
+          "endMs": 887
+        },
+        {
+          "word": "chỉ",
+          "startMs": 1038,
+          "endMs": 1200
+        },
+        {
+          "word": "cần",
+          "startMs": 1200,
+          "endMs": 1385
+        },
+        {
+          "word": "nối",
+          "startMs": 1385,
+          "endMs": 1570
+        },
+        {
+          "word": "thẳng",
+          "startMs": 1570,
+          "endMs": 1825
+        },
+        {
+          "word": "WebView",
+          "startMs": 1825,
+          "endMs": 2265
+        },
+        {
+          "word": "vào",
+          "startMs": 2264,
+          "endMs": 2426
+        },
+        {
+          "word": "môi",
+          "startMs": 2426,
+          "endMs": 2611
+        },
+        {
+          "word": "trường",
+          "startMs": 2612,
+          "endMs": 2855
+        },
+        {
+          "word": "web",
+          "startMs": 2855,
+          "endMs": 3029
+        },
+        {
+          "word": "dev",
+          "startMs": 3028,
+          "endMs": 3225
+        },
+        {
+          "word": "trên",
+          "startMs": 3225,
+          "endMs": 3399
+        },
+        {
+          "word": "máy",
+          "startMs": 3399,
+          "endMs": 3561
+        },
+        {
+          "word": "lập",
+          "startMs": 3561,
+          "endMs": 3735
+        },
+        {
+          "word": "trình",
+          "startMs": 3734,
+          "endMs": 3942
+        },
+        {
+          "word": "viên",
+          "startMs": 3943,
+          "endMs": 4151
+        },
+        {
+          "word": "qua",
+          "startMs": 4151,
+          "endMs": 4301
+        },
+        {
+          "word": "mạng",
+          "startMs": 4301,
+          "endMs": 4521
+        },
+        {
+          "word": "nội",
+          "startMs": 4521,
+          "endMs": 4683
+        },
+        {
+          "word": "bộ",
+          "startMs": 4683,
+          "endMs": 4972
+        },
+        {
+          "word": "Ứng",
+          "startMs": 5744,
+          "endMs": 5987
+        },
+        {
+          "word": "dụng",
+          "startMs": 5988,
+          "endMs": 6231
+        },
+        {
+          "word": "vẫn",
+          "startMs": 6231,
+          "endMs": 6405
+        },
+        {
+          "word": "truyền",
+          "startMs": 6404,
+          "endMs": 6612
+        },
+        {
+          "word": "đủ",
+          "startMs": 6612,
+          "endMs": 6797
+        },
+        {
+          "word": "dữ",
+          "startMs": 6798,
+          "endMs": 6983
+        },
+        {
+          "word": "liệu",
+          "startMs": 6983,
+          "endMs": 7168
+        },
+        {
+          "word": "thật",
+          "startMs": 7168,
+          "endMs": 7400
+        },
+        {
+          "word": "như",
+          "startMs": 7400,
+          "endMs": 7527
+        },
+        {
+          "word": "bình",
+          "startMs": 7527,
+          "endMs": 7712
+        },
+        {
+          "word": "thường",
+          "startMs": 7712,
+          "endMs": 8024
+        },
+        {
+          "word": "còn",
+          "startMs": 8187,
+          "endMs": 8407
+        },
+        {
+          "word": "giao",
+          "startMs": 8406,
+          "endMs": 8556
+        },
+        {
+          "word": "diện",
+          "startMs": 8557,
+          "endMs": 8823
+        },
+        {
+          "word": "thì",
+          "startMs": 8823,
+          "endMs": 8962
+        },
+        {
+          "word": "luôn",
+          "startMs": 8962,
+          "endMs": 9205
+        },
+        {
+          "word": "là",
+          "startMs": 9205,
+          "endMs": 9298
+        },
+        {
+          "word": "bản",
+          "startMs": 9298,
+          "endMs": 9495
+        },
+        {
+          "word": "mới",
+          "startMs": 9494,
+          "endMs": 9679
+        },
+        {
+          "word": "nhất",
+          "startMs": 9680,
+          "endMs": 9923
+        }
+      ],
+      "audioPath": "projects/webview-dev-workflow/audio/scene-4.mp3",
+      "sfx": [
+        {
+          "atMs": 1500,
+          "sound": "whoosh",
+          "volume": 0.2
+        },
+        {
+          "atMs": 2600,
+          "sound": "chime",
+          "volume": 0.25
+        }
+      ]
+    },
+    {
+      "id": "scene-5",
+      "type": "webview-visual",
+      "visualId": "wv-hot-reload",
+      "transition": "wipe",
+      "badge": "05 · KẾT QUẢ THỰC TẾ",
+      "headline": "Lưu code là giao diện cập nhật ngay lập tức",
+      "subtext": "Không build lại · Không mở lại app · Đối chiếu trước sau tức thì.",
+      "narration": "Nhờ vậy, chỉ cần sửa giao diện và bấm lưu, màn hình trên app sẽ tự cập nhật ngay tại chỗ. Không cần build lại, không cần bấm lại từ đầu, và dễ dàng so sánh trước sau ngay trên dữ liệu thật.",
+      "durationInFrames": 696,
+      "words": [
+        {
+          "word": "Nhờ",
+          "startMs": 100,
+          "endMs": 355
+        },
+        {
+          "word": "vậy",
+          "startMs": 355,
+          "endMs": 667
+        },
+        {
+          "word": "chỉ",
+          "startMs": 737,
+          "endMs": 899
+        },
+        {
+          "word": "cần",
+          "startMs": 899,
+          "endMs": 1096
+        },
+        {
+          "word": "sửa",
+          "startMs": 1095,
+          "endMs": 1280
+        },
+        {
+          "word": "giao",
+          "startMs": 1281,
+          "endMs": 1455
+        },
+        {
+          "word": "diện",
+          "startMs": 1454,
+          "endMs": 1732
+        },
+        {
+          "word": "và",
+          "startMs": 1732,
+          "endMs": 1836
+        },
+        {
+          "word": "bấm",
+          "startMs": 1836,
+          "endMs": 2033
+        },
+        {
+          "word": "lưu",
+          "startMs": 2033,
+          "endMs": 2334
+        },
+        {
+          "word": "màn",
+          "startMs": 2507,
+          "endMs": 2715
+        },
+        {
+          "word": "hình",
+          "startMs": 2716,
+          "endMs": 2901
+        },
+        {
+          "word": "trên",
+          "startMs": 2901,
+          "endMs": 3167
+        },
+        {
+          "word": "app",
+          "startMs": 3167,
+          "endMs": 3306
+        },
+        {
+          "word": "sẽ",
+          "startMs": 3306,
+          "endMs": 3491
+        },
+        {
+          "word": "tự",
+          "startMs": 3491,
+          "endMs": 3665
+        },
+        {
+          "word": "cập",
+          "startMs": 3665,
+          "endMs": 3873
+        },
+        {
+          "word": "nhật",
+          "startMs": 3873,
+          "endMs": 4081
+        },
+        {
+          "word": "ngay",
+          "startMs": 4082,
+          "endMs": 4267
+        },
+        {
+          "word": "tại",
+          "startMs": 4267,
+          "endMs": 4452
+        },
+        {
+          "word": "chỗ",
+          "startMs": 4452,
+          "endMs": 4846
+        },
+        {
+          "word": "Không",
+          "startMs": 5617,
+          "endMs": 5883
+        },
+        {
+          "word": "cần",
+          "startMs": 5883,
+          "endMs": 6068
+        },
+        {
+          "word": "build",
+          "startMs": 6068,
+          "endMs": 6242
+        },
+        {
+          "word": "lại",
+          "startMs": 6242,
+          "endMs": 6601
+        },
+        {
+          "word": "không",
+          "startMs": 6682,
+          "endMs": 6913
+        },
+        {
+          "word": "cần",
+          "startMs": 6913,
+          "endMs": 7098
+        },
+        {
+          "word": "bấm",
+          "startMs": 7099,
+          "endMs": 7296
+        },
+        {
+          "word": "lại",
+          "startMs": 7295,
+          "endMs": 7445
+        },
+        {
+          "word": "từ",
+          "startMs": 7446,
+          "endMs": 7631
+        },
+        {
+          "word": "đầu",
+          "startMs": 7631,
+          "endMs": 7874
+        },
+        {
+          "word": "và",
+          "startMs": 8025,
+          "endMs": 8210
+        },
+        {
+          "word": "dễ",
+          "startMs": 8210,
+          "endMs": 8395
+        },
+        {
+          "word": "dàng",
+          "startMs": 8395,
+          "endMs": 8638
+        },
+        {
+          "word": "so",
+          "startMs": 8638,
+          "endMs": 8788
+        },
+        {
+          "word": "sánh",
+          "startMs": 8788,
+          "endMs": 9020
+        },
+        {
+          "word": "trước",
+          "startMs": 9020,
+          "endMs": 9194
+        },
+        {
+          "word": "sau",
+          "startMs": 9194,
+          "endMs": 9379
+        },
+        {
+          "word": "ngay",
+          "startMs": 9379,
+          "endMs": 9587
+        },
+        {
+          "word": "trên",
+          "startMs": 9587,
+          "endMs": 9784
+        },
+        {
+          "word": "dữ",
+          "startMs": 9784,
+          "endMs": 9958
+        },
+        {
+          "word": "liệu",
+          "startMs": 9957,
+          "endMs": 10142
+        },
+        {
+          "word": "thật",
+          "startMs": 10143,
+          "endMs": 10351
+        }
+      ],
+      "audioPath": "projects/webview-dev-workflow/audio/scene-5.mp3",
+      "sfx": [
+        {
+          "atMs": 1900,
+          "sound": "click",
+          "volume": 0.3
+        },
+        {
+          "atMs": 2600,
+          "sound": "chime",
+          "volume": 0.3
+        }
+      ]
+    },
+    {
+      "id": "scene-6",
+      "type": "webview-visual",
+      "visualId": "wv-summary",
+      "transition": "fade",
+      "badge": "06 · TỔNG KẾT & AN TOÀN",
+      "headline": "Nhanh hơn rõ rệt · An toàn tuyệt đối bản phát hành",
+      "subtext": "Chỉ dùng lúc phát triển cho dự án Vue mới — không ảnh hưởng Production.",
+      "narration": "Cách làm này chỉ bật ở bước phát triển cho các dự án Vue mới, nên hoàn toàn không ảnh hưởng đến bản phát hành. Đội ngũ rút ngắn mạnh thời gian chỉnh sửa giao diện, mà vẫn kiểm tra chính xác trên dữ liệu thực tế.",
+      "durationInFrames": 722,
+      "words": [
+        {
+          "word": "Cách",
+          "startMs": 100,
+          "endMs": 297
+        },
+        {
+          "word": "làm",
+          "startMs": 297,
+          "endMs": 482
+        },
+        {
+          "word": "này",
+          "startMs": 482,
+          "endMs": 667
+        },
+        {
+          "word": "chỉ",
+          "startMs": 667,
+          "endMs": 829
+        },
+        {
+          "word": "bật",
+          "startMs": 829,
+          "endMs": 1061
+        },
+        {
+          "word": "ở",
+          "startMs": 1061,
+          "endMs": 1154
+        },
+        {
+          "word": "bước",
+          "startMs": 1153,
+          "endMs": 1315
+        },
+        {
+          "word": "phát",
+          "startMs": 1315,
+          "endMs": 1500
+        },
+        {
+          "word": "triển",
+          "startMs": 1500,
+          "endMs": 1766
+        },
+        {
+          "word": "cho",
+          "startMs": 1767,
+          "endMs": 1883
+        },
+        {
+          "word": "các",
+          "startMs": 1882,
+          "endMs": 2044
+        },
+        {
+          "word": "dự",
+          "startMs": 2044,
+          "endMs": 2229
+        },
+        {
+          "word": "án",
+          "startMs": 2230,
+          "endMs": 2427
+        },
+        {
+          "word": "Vue",
+          "startMs": 2426,
+          "endMs": 2565
+        },
+        {
+          "word": "mới",
+          "startMs": 2565,
+          "endMs": 2912
+        },
+        {
+          "word": "nên",
+          "startMs": 3121,
+          "endMs": 3410
+        },
+        {
+          "word": "hoàn",
+          "startMs": 3410,
+          "endMs": 3653
+        },
+        {
+          "word": "toàn",
+          "startMs": 3653,
+          "endMs": 3873
+        },
+        {
+          "word": "không",
+          "startMs": 3873,
+          "endMs": 4093
+        },
+        {
+          "word": "ảnh",
+          "startMs": 4093,
+          "endMs": 4255
+        },
+        {
+          "word": "hưởng",
+          "startMs": 4255,
+          "endMs": 4487
+        },
+        {
+          "word": "đến",
+          "startMs": 4487,
+          "endMs": 4661
+        },
+        {
+          "word": "bản",
+          "startMs": 4660,
+          "endMs": 4857
+        },
+        {
+          "word": "phát",
+          "startMs": 4857,
+          "endMs": 5031
+        },
+        {
+          "word": "hành",
+          "startMs": 5031,
+          "endMs": 5274
+        },
+        {
+          "word": "Đội",
+          "startMs": 6045,
+          "endMs": 6276
+        },
+        {
+          "word": "ngũ",
+          "startMs": 6277,
+          "endMs": 6520
+        },
+        {
+          "word": "rút",
+          "startMs": 6520,
+          "endMs": 6705
+        },
+        {
+          "word": "ngắn",
+          "startMs": 6705,
+          "endMs": 6913
+        },
+        {
+          "word": "mạnh",
+          "startMs": 6913,
+          "endMs": 7121
+        },
+        {
+          "word": "thời",
+          "startMs": 7122,
+          "endMs": 7238
+        },
+        {
+          "word": "gian",
+          "startMs": 7238,
+          "endMs": 7446
+        },
+        {
+          "word": "chỉnh",
+          "startMs": 7446,
+          "endMs": 7631
+        },
+        {
+          "word": "sửa",
+          "startMs": 7631,
+          "endMs": 7839
+        },
+        {
+          "word": "giao",
+          "startMs": 7839,
+          "endMs": 8013
+        },
+        {
+          "word": "diện",
+          "startMs": 8013,
+          "endMs": 8337
+        },
+        {
+          "word": "mà",
+          "startMs": 8511,
+          "endMs": 8742
+        },
+        {
+          "word": "vẫn",
+          "startMs": 8742,
+          "endMs": 8927
+        },
+        {
+          "word": "kiểm",
+          "startMs": 8927,
+          "endMs": 9124
+        },
+        {
+          "word": "tra",
+          "startMs": 9124,
+          "endMs": 9298
+        },
+        {
+          "word": "chính",
+          "startMs": 9298,
+          "endMs": 9495
+        },
+        {
+          "word": "xác",
+          "startMs": 9494,
+          "endMs": 9737
+        },
+        {
+          "word": "trên",
+          "startMs": 9738,
+          "endMs": 9923
+        },
+        {
+          "word": "dữ",
+          "startMs": 9923,
+          "endMs": 10085
+        },
+        {
+          "word": "liệu",
+          "startMs": 10085,
+          "endMs": 10282
+        },
+        {
+          "word": "thực",
+          "startMs": 10282,
+          "endMs": 10467
+        },
+        {
+          "word": "tế",
+          "startMs": 10467,
+          "endMs": 10791
+        }
+      ],
+      "audioPath": "projects/webview-dev-workflow/audio/scene-6.mp3",
+      "sfx": [
+        {
+          "atMs": 1200,
+          "sound": "chime",
+          "volume": 0.25
+        }
+      ]
+    }
+  ]
+}
