@@ -2,9 +2,6 @@ import { storyboardSchema } from './core/schema';
 import type { StudioVideoProps } from './core/StudioVideo';
 
 // AUTO-IMPORTS-START
-import webviewStoryboardRaw from '../public/projects/webview-dev-workflow/storyboard.json';
-import cosmosStoryboardRaw from '../public/projects/luoc-su-thoi-gian/storyboard.json';
-import reactTipsStoryboardRaw from '../public/projects/demo-react-tips/storyboard.json';
 // AUTO-IMPORTS-END
 
 export interface RegisteredProject {
@@ -12,19 +9,29 @@ export interface RegisteredProject {
   props: StudioVideoProps;
 }
 
-export const REGISTERED_PROJECTS: RegisteredProject[] = [
+function registerSafe(
+  id: string,
+  raw: unknown
+): RegisteredProject | null {
+  const parsed = storyboardSchema.safeParse(raw);
+  if (!parsed.success) {
+    console.error(
+      `[video-studio] Invalid storyboard for project "${id}":`,
+      parsed.error.issues
+    );
+    return null;
+  }
+  return { id, props: parsed.data };
+}
+
+const RAW_PROJECTS: Array<RegisteredProject | null> = [
   // AUTO-PROJECTS-START
-  {
-    id: 'webview-dev-workflow',
-    props: storyboardSchema.parse(webviewStoryboardRaw),
-  },
-  {
-    id: 'luoc-su-thoi-gian',
-    props: storyboardSchema.parse(cosmosStoryboardRaw),
-  },
-  {
-    id: 'demo-react-tips',
-    props: storyboardSchema.parse(reactTipsStoryboardRaw),
-  },
   // AUTO-PROJECTS-END
 ];
+
+export const REGISTERED_PROJECTS: RegisteredProject[] = RAW_PROJECTS.filter(
+  (item): item is RegisteredProject => item !== null
+);
+
+// Exported for auto-generated project entries to avoid unused-helper warnings when empty.
+export { registerSafe };

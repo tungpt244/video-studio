@@ -57,7 +57,7 @@ export const AnimatedPath: React.FC<AnimatedPathProps> = ({
   );
 
   const totalLength = useMemo(() => getLength(d), [d]);
-  const evolved = evolvePath(drawProgress, d);
+  const evolved = evolvePath(Math.max(0, Math.min(1, drawProgress)), d);
 
   const arrowEnd = useMemo(() => {
     if (!showArrowHead || totalLength < 4) {
@@ -73,6 +73,8 @@ export const AnimatedPath: React.FC<AnimatedPathProps> = ({
     return { x: tip.x, y: tip.y, angleDeg };
   }, [d, showArrowHead, totalLength]);
 
+  const safePeriodSec = Math.max(packetPeriodSec, 0.05);
+
   const packets = useMemo(() => {
     if (packetCount <= 0 || drawProgress < 0.7 || totalLength <= 0) {
       return [];
@@ -80,7 +82,7 @@ export const AnimatedPath: React.FC<AnimatedPathProps> = ({
     const timeSec = frame / Math.max(fps, 1);
     const items: Array<{ x: number; y: number; opacity: number }> = [];
     for (let i = 0; i < packetCount; i++) {
-      const t = (timeSec / packetPeriodSec + i / packetCount) % 1;
+      const t = (timeSec / safePeriodSec + i / packetCount) % 1;
       const pt = getPointAtLength(d, t * totalLength);
       if (!pt) {
         continue;
@@ -90,7 +92,7 @@ export const AnimatedPath: React.FC<AnimatedPathProps> = ({
       items.push({ x: pt.x, y: pt.y, opacity: edgeFade });
     }
     return items;
-  }, [d, drawProgress, fps, frame, packetCount, packetPeriodSec, totalLength]);
+  }, [d, drawProgress, fps, frame, packetCount, safePeriodSec, totalLength]);
 
   return (
     <svg

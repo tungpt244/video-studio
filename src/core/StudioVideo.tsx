@@ -4,7 +4,6 @@ import {
   Audio,
   Sequence,
   interpolate,
-  staticFile,
   useVideoConfig,
 } from 'remotion';
 import { TransitionSeries, springTiming } from '@remotion/transitions';
@@ -14,14 +13,24 @@ import { wipe } from '@remotion/transitions/wipe';
 import { loadFont } from '@remotion/google-fonts/BeVietnamPro';
 import { Captions } from '../primitives/Captions';
 import { ProgressBar } from '../primitives/ProgressBar';
+import { SceneProvider } from './SceneContext';
+import { resolveAssetSrc } from './assets';
 import { THEME_PALETTES } from './layout';
 import { resolveSceneRenderer } from './registry';
+import {
+  calculateTotalFrames,
+  getEffectiveTransitionFrames,
+} from './timing';
 import type { CaptionStyle, SceneItem, Storyboard, ThemePreset } from './types';
 
+export { calculateTotalFrames, getEffectiveTransitionFrames };
+
 const { fontFamily } = loadFont('normal', {
-  weights: ['500', '700', '800'],
+  weights: ['500', '600', '700', '800', '900'],
   subsets: ['vietnamese', 'latin'],
 });
+
+const STUDIO_FONT_STACK = `${fontFamily}, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
 
 export type StudioVideoProps = {
   [K in keyof Storyboard]: Storyboard[K];
@@ -29,6 +38,7 @@ export type StudioVideoProps = {
 
 const SceneContent: React.FC<{
   scene: SceneItem;
+  sceneDurationInFrames: number;
   accentColor: string;
   theme: ThemePreset;
   captionStyle: CaptionStyle;
@@ -36,6 +46,7 @@ const SceneContent: React.FC<{
   fadeOutBeforeEndFrames: number;
 }> = ({
   scene,
+  sceneDurationInFrames,
   accentColor,
   theme,
   captionStyle,
@@ -44,37 +55,54 @@ const SceneContent: React.FC<{
 }) => {
   const { fps } = useVideoConfig();
   const Renderer = resolveSceneRenderer(scene);
+  const audioSrc = scene.audioPath ? resolveAssetSrc(scene.audioPath) : '';
 
   return (
-    <AbsoluteFill>
-      <Renderer scene={scene} accentColor={accentColor} theme={theme} />
+    <SceneProvider
+      value={{
+        scene,
+        sceneDurationInFrames,
+        accentColor,
+        theme,
+        captionStyle,
+        sfxEnabled,
+      }}
+    >
+      <AbsoluteFill>
+        <Renderer
+          scene={scene}
+          accentColor={accentColor}
+          theme={theme}
+          sfxEnabled={sfxEnabled}
+        />
 
-      <Captions
-        words={scene.words}
-        narration={scene.narration}
-        accentColor={accentColor}
-        captionStyle={captionStyle}
-        theme={theme}
-        fadeOutBeforeEndFrames={fadeOutBeforeEndFrames}
-      />
+        <Captions
+          words={scene.words}
+          narration={scene.narration}
+          accentColor={accentColor}
+          captionStyle={captionStyle}
+          theme={theme}
+          fadeOutBeforeEndFrames={fadeOutBeforeEndFrames}
+        />
 
-      {scene.audioPath ? <Audio src={staticFile(scene.audioPath)} /> : null}
+        {audioSrc ? <Audio src={audioSrc} /> : null}
 
-      {sfxEnabled && scene.sfx
-        ? scene.sfx.map((cue, idx) => (
-            <Sequence
-              key={`${scene.id}-sfx-${idx}`}
-              from={Math.max(0, Math.round((cue.atMs / 1000) * fps))}
-              durationInFrames={Math.max(Math.round(fps * 0.6), 20)}
-            >
-              <Audio
-                src={staticFile(`assets/sfx/${cue.sound}.wav`)}
-                volume={cue.volume ?? 0.35}
-              />
-            </Sequence>
-          ))
-        : null}
-    </AbsoluteFill>
+        {sfxEnabled && scene.sfx
+          ? scene.sfx.map((cue, idx) => (
+              <Sequence
+                key={`${scene.id}-sfx-${idx}`}
+                from={Math.max(0, Math.round((cue.atMs / 1000) * fps))}
+                durationInFrames={Math.max(Math.round(fps * 0.6), 12)}
+              >
+                <Audio
+                  src={resolveAssetSrc(`assets/sfx/${cue.sound}.wav`)}
+                  volume={cue.volume ?? 0.35}
+                />
+              </Sequence>
+            ))
+          : null}
+      </AbsoluteFill>
+    </SceneProvider>
   );
 };
 
@@ -99,9 +127,14 @@ export const StudioVideo: React.FC<StudioVideoProps> = ({
   sfxEnabled = true,
 }) => {
   const resolvedBgmPath = resolveBgmPath(bgmPath);
+  const bgmSrc = resolvedBgmPath ? resolveAssetSrc(resolvedBgmPath) : '';
   const { fps, durationInFrames } = useVideoConfig();
-  const safeTransition = Math.max(0, transitionFrames);
+  const safeTransition = getEffectiveTransitionFrames(scenes, transitionFrames);
   const palette = THEME_PALETTES[theme];
+  const whooshDurationFrames = Math.max(
+    safeTransition + Math.round(fps * 0.15),
+    Math.round(fps * 0.4)
+  );
 
   const transitionOffsets: number[] = [];
   let runningCursor = 0;
@@ -118,12 +151,12 @@ export const StudioVideo: React.FC<StudioVideoProps> = ({
     <AbsoluteFill
       style={{
         backgroundColor: palette.bgPrimary,
-        fontFamily,
+        fontFamily: STUDIO_FONT_STACK,
       }}
     >
-      {resolvedBgmPath ? (
+      {bgmSrc ? (
         <Audio
-          src={staticFile(resolvedBgmPath)}
+          src={bgmSrc}
           loop
           volume={(f) => {
             const fadeIn = interpolate(f, [0, fps], [0, bgmVolume], {
@@ -147,14 +180,17 @@ export const StudioVideo: React.FC<StudioVideoProps> = ({
         />
       ) : null}
 
-      {sfxEnabled
+      {sfxEnabled && safeTransition > 0
         ? transitionOffsets.map((offsetFrame, index) => (
             <Sequence
               key={`whoosh-${index}`}
               from={offsetFrame}
-              durationInFrames={Math.max(safeTransition + 8, 24)}
+              durationInFrames={whooshDurationFrames}
             >
-              <Audio src={staticFile('assets/sfx/whoosh.wav')} volume={0.2} />
+              <Audio
+                src={resolveAssetSrc('assets/sfx/whoosh.wav')}
+                volume={0.2}
+              />
             </Sequence>
           ))
         : null}
@@ -162,6 +198,7 @@ export const StudioVideo: React.FC<StudioVideoProps> = ({
       <TransitionSeries>
         {scenes.map((scene, index) => {
           const isLast = index === scenes.length - 1;
+          const sceneDuration = Math.max(scene.durationInFrames, 1);
           const transitionTiming = springTiming({
             config: { damping: 200 },
             durationInFrames: safeTransition,
@@ -169,11 +206,10 @@ export const StudioVideo: React.FC<StudioVideoProps> = ({
 
           return (
             <React.Fragment key={scene.id}>
-              <TransitionSeries.Sequence
-                durationInFrames={Math.max(scene.durationInFrames, 1)}
-              >
+              <TransitionSeries.Sequence durationInFrames={sceneDuration}>
                 <SceneContent
                   scene={scene}
+                  sceneDurationInFrames={sceneDuration}
                   accentColor={accentColor}
                   theme={theme}
                   captionStyle={captionStyle}

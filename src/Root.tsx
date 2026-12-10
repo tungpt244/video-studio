@@ -7,6 +7,7 @@ import {
 import { StudioVideo, type StudioVideoProps } from './core/StudioVideo';
 import { ASPECT_DIMENSIONS } from './core/layout';
 import { storyboardSchema } from './core/schema';
+import { calculateTotalFrames } from './core/timing';
 import { REGISTERED_PROJECTS } from './projects';
 
 const DEFAULT_STORYBOARD: StudioVideoProps = {
@@ -18,6 +19,7 @@ const DEFAULT_STORYBOARD: StudioVideoProps = {
   voice: 'vi-VN-NamMinhNeural',
   rate: '+10%',
   bgmPath: 'assets/bgm/bgm-tech.wav',
+  sfxEnabled: true,
   fps: 60,
   width: 1080,
   height: 1920,
@@ -30,7 +32,7 @@ const DEFAULT_STORYBOARD: StudioVideoProps = {
       badge: 'VIDEO STUDIO',
       headline: 'Chào mừng đến với Video Studio',
       subtext:
-        'Dựng video mọi tỷ lệ (16:9, 9:16, 1:1) từ JSON, 3D GLB, và video quay thật.',
+        'Dựng video mọi tỷ lệ (16:9, 9:16, 1:1, 4:5) từ JSON, 3D GLB, và video quay thật.',
       narration: 'Chào mừng đến với Video Studio.',
       durationInFrames: 180,
       words: [
@@ -45,73 +47,66 @@ const DEFAULT_STORYBOARD: StudioVideoProps = {
   ],
 };
 
-const calculateTotalFrames = (props: StudioVideoProps): number => {
-  if (props.scenes.length === 0) {
-    return 1;
-  }
-  const sumFrames = props.scenes.reduce(
-    (total, scene) => total + Math.max(scene.durationInFrames, 1),
-    0
-  );
-  const overlap =
-    Math.max(props.scenes.length - 1, 0) *
-    Math.max(props.transitionFrames, 0);
-  return Math.max(sumFrames - overlap, 1);
-};
-
 const calculateStudioMetadata: CalculateMetadataFunction<
   StudioVideoProps
-> = async ({ props }) => {
+> = async ({ props, defaultProps }) => {
   const presetDims = props.aspectPreset
     ? ASPECT_DIMENSIONS[props.aspectPreset]
     : undefined;
+
+  const presetChanged =
+    Boolean(props.aspectPreset) &&
+    props.aspectPreset !== defaultProps.aspectPreset;
+  const dimsManuallyChanged =
+    props.width !== defaultProps.width || props.height !== defaultProps.height;
+
+  const resolvedWidth =
+    presetChanged && !dimsManuallyChanged && presetDims
+      ? presetDims.width
+      : props.width || presetDims?.width || 1080;
+  const resolvedHeight =
+    presetChanged && !dimsManuallyChanged && presetDims
+      ? presetDims.height
+      : props.height || presetDims?.height || 1920;
+
   return {
     durationInFrames: calculateTotalFrames(props),
     fps: props.fps || 60,
-    width: props.width || presetDims?.width || 1080,
-    height: props.height || presetDims?.height || 1920,
+    width: resolvedWidth,
+    height: resolvedHeight,
   };
 };
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      <Folder name="Projects">
-        {REGISTERED_PROJECTS.map((project) => (
-          <Composition
-            key={project.id}
-            id={project.id}
-            component={StudioVideo}
-            schema={storyboardSchema}
-            durationInFrames={calculateTotalFrames(project.props)}
-            fps={project.props.fps}
-            width={project.props.width}
-            height={project.props.height}
-            defaultProps={project.props}
-            calculateMetadata={calculateStudioMetadata}
-          />
-        ))}
-      </Folder>
+      {REGISTERED_PROJECTS.length > 0 && (
+        <Folder name="Projects">
+          {REGISTERED_PROJECTS.map((project) => (
+            <Composition
+              key={project.id}
+              id={project.id}
+              component={StudioVideo}
+              schema={storyboardSchema}
+              durationInFrames={calculateTotalFrames(project.props)}
+              fps={project.props.fps}
+              width={project.props.width}
+              height={project.props.height}
+              defaultProps={project.props}
+              calculateMetadata={calculateStudioMetadata}
+            />
+          ))}
+        </Folder>
+      )}
 
       <Composition
         id="StudioVideo"
         component={StudioVideo}
         schema={storyboardSchema}
-        durationInFrames={180}
-        fps={60}
-        width={1080}
-        height={1920}
-        defaultProps={DEFAULT_STORYBOARD}
-        calculateMetadata={calculateStudioMetadata}
-      />
-      <Composition
-        id="ShortVideo"
-        component={StudioVideo}
-        schema={storyboardSchema}
-        durationInFrames={180}
-        fps={60}
-        width={1080}
-        height={1920}
+        durationInFrames={calculateTotalFrames(DEFAULT_STORYBOARD)}
+        fps={DEFAULT_STORYBOARD.fps}
+        width={DEFAULT_STORYBOARD.width}
+        height={DEFAULT_STORYBOARD.height}
         defaultProps={DEFAULT_STORYBOARD}
         calculateMetadata={calculateStudioMetadata}
       />

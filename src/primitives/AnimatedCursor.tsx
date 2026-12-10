@@ -1,5 +1,5 @@
-import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import React, { useMemo } from 'react';
+import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 
 export interface CursorWaypoint {
   frame: number;
@@ -8,7 +8,7 @@ export interface CursorWaypoint {
   click?: boolean;
 }
 
-interface AnimatedCursorProps {
+export interface AnimatedCursorProps {
   waypoints: CursorWaypoint[];
   rippleColor?: string;
 }
@@ -18,46 +18,67 @@ export const AnimatedCursor: React.FC<AnimatedCursorProps> = ({
   rippleColor = '#F97316',
 }) => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
 
-  if (waypoints.length === 0) {
+  const sortedWaypoints = useMemo(() => {
+    const sorted = [...waypoints].sort((a, b) => a.frame - b.frame);
+    // Deduplicate strictly equal frames so interpolate() inputRange is strictly monotonic
+    const unique: CursorWaypoint[] = [];
+    for (const wp of sorted) {
+      const prev = unique[unique.length - 1];
+      if (prev && prev.frame === wp.frame) {
+        unique[unique.length - 1] = wp;
+      } else {
+        unique.push(wp);
+      }
+    }
+    return unique;
+  }, [waypoints]);
+
+  if (sortedWaypoints.length === 0) {
     return null;
   }
 
-  const frames = waypoints.map((w) => w.frame);
-  const xs = waypoints.map((w) => w.x);
-  const ys = waypoints.map((w) => w.y);
+  const frames = sortedWaypoints.map((w) => w.frame);
+  const xs = sortedWaypoints.map((w) => w.x);
+  const ys = sortedWaypoints.map((w) => w.y);
 
   const x =
-    waypoints.length === 1
-      ? xs[0]
+    sortedWaypoints.length === 1
+      ? xs[0]!
       : interpolate(frame, frames, xs, {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         });
 
   const y =
-    waypoints.length === 1
-      ? ys[0]
+    sortedWaypoints.length === 1
+      ? ys[0]!
       : interpolate(frame, frames, ys, {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         });
 
-  const activeClick = waypoints.find(
-    (w) => w.click && frame >= w.frame && frame <= w.frame + 22
+  const rippleDurationFrames = Math.max(4, Math.round(fps * 0.36));
+  const pressDownFrames = Math.max(2, Math.round(fps * 0.08));
+  const pressReleaseFrames = Math.max(pressDownFrames + 2, Math.round(fps * 0.2));
+
+  const activeClicks = sortedWaypoints.filter(
+    (w) =>
+      w.click &&
+      frame >= w.frame &&
+      frame <= w.frame + rippleDurationFrames
   );
 
-  const rippleProgress = activeClick
-    ? interpolate(frame, [activeClick.frame, activeClick.frame + 22], [0, 1], {
-        extrapolateLeft: 'clamp',
-        extrapolateRight: 'clamp',
-      })
-    : 0;
-
-  const clickScale = activeClick
+  const latestClick = activeClicks[activeClicks.length - 1];
+  const clickScale = latestClick
     ? interpolate(
         frame,
-        [activeClick.frame, activeClick.frame + 5, activeClick.frame + 12],
+        [
+          latestClick.frame,
+          latestClick.frame + pressDownFrames,
+          latestClick.frame + pressReleaseFrames,
+        ],
         [1, 0.82, 1],
         { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
       )
@@ -73,21 +94,34 @@ export const AnimatedCursor: React.FC<AnimatedCursorProps> = ({
         zIndex: 40,
       }}
     >
-      {activeClick ? (
-        <div
-          style={{
-            position: 'absolute',
-            left: -20,
-            top: -20,
-            width: 40,
-            height: 40,
-            borderRadius: '50%',
-            border: `3px solid ${rippleColor}`,
-            opacity: 1 - rippleProgress,
-            transform: `scale(${(0.35 + rippleProgress * 1.45).toFixed(3)})`,
-          }}
-        />
-      ) : null}
+      {activeClicks.map((clickWp, idx) => {
+        const rippleProgress = interpolate(
+          frame,
+          [clickWp.frame, clickWp.frame + rippleDurationFrames],
+          [0, 1],
+          {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          }
+        );
+
+        return (
+          <div
+            key={`${clickWp.frame}-${idx}`}
+            style={{
+              position: 'absolute',
+              left: -20,
+              top: -20,
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              border: `3px solid ${rippleColor}`,
+              opacity: 1 - rippleProgress,
+              transform: `scale(${(0.35 + rippleProgress * 1.45).toFixed(3)})`,
+            }}
+          />
+        );
+      })}
 
       <svg
         width={30}

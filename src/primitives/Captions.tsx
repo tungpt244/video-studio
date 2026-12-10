@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { useSceneDuration } from '../core/SceneContext';
+import { getContrastTextColor } from '../core/assets';
 import { THEME_PALETTES, useViewportLayout } from '../core/layout';
 import type { CaptionStyle, ThemePreset, WordTiming } from '../core/types';
 
-interface CaptionsProps {
+export interface CaptionsProps {
   words: WordTiming[];
   narration?: string;
   accentColor: string;
@@ -48,7 +50,7 @@ function splitSentenceByClause(sentence: string, maxChars: number): string[] {
       const dist = Math.abs(i - mid);
       if (dist < bestDistance) {
         bestDistance = dist;
-        bestSplitIdx = i + 1; // include punctuation on left side
+        bestSplitIdx = i + 1;
       }
     }
   }
@@ -85,13 +87,21 @@ function splitSentenceByClause(sentence: string, maxChars: number): string[] {
   ];
 }
 
+/**
+ * Splits narration into sentences only when punctuation is followed by whitespace
+ * so IPs (`192.168.1.1`), decimals (`3.14`), versions (`v2.0`), and filenames
+ * (`storyboard.json`) are never split mid-token.
+ */
 function splitNarrationIntoSegments(narration: string, maxChars: number): string[] {
   const clean = narration.trim();
   if (!clean) {
     return [];
   }
 
-  const sentences = clean.match(/[^.!?]+[.!?]*/g) ?? [clean];
+  const sentences = clean
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
   const segments: string[] = [];
 
   for (const sentence of sentences) {
@@ -107,13 +117,21 @@ function splitNarrationIntoSegments(narration: string, maxChars: number): string
 }
 
 function withDisplayWindows(
-  rawChunks: Array<{ text?: string; words: WordTiming[]; startMs: number; endMs: number }>
+  rawChunks: Array<{
+    text?: string;
+    words: WordTiming[];
+    startMs: number;
+    endMs: number;
+  }>
 ): CaptionChunk[] {
   return rawChunks.map((chunk, index) => {
     const nextChunk = rawChunks[index + 1];
     const displayStartMs = index === 0 ? 0 : chunk.startMs;
     const displayEndMs = nextChunk
-      ? Math.max(displayStartMs + 80, Math.min(chunk.endMs + 100, nextChunk.startMs))
+      ? Math.max(
+          displayStartMs + 80,
+          Math.min(chunk.endMs + 100, nextChunk.startMs)
+        )
       : chunk.endMs + 280;
 
     return {
@@ -141,9 +159,15 @@ function buildSubtitleBarChunks(
   }
 
   const segmentTokenCounts = segments.map(
-    (seg) => seg.split(/\s+/).filter((t) => normalizeToken(t).length > 0 || t.length > 0).length
+    (seg) =>
+      seg
+        .split(/\s+/)
+        .filter((t) => normalizeToken(t).length > 0 || t.length > 0).length
   );
-  const totalSegmentTokens = segmentTokenCounts.reduce((sum, count) => sum + count, 0);
+  const totalSegmentTokens = segmentTokenCounts.reduce(
+    (sum, count) => sum + count,
+    0
+  );
 
   const rawChunks: Array<{
     text: string;
@@ -170,8 +194,6 @@ function buildSubtitleBarChunks(
       }
     }
   } else {
-    // Proportional index mapping so slight tokenization diffs never go out of bounds
-    // and the last segment always reaches the final word.
     let allocatedTokens = 0;
     let prevWordIdx = 0;
     for (let i = 0; i < segments.length; i++) {
@@ -184,7 +206,10 @@ function buildSubtitleBarChunks(
               words.length,
               Math.max(
                 prevWordIdx + 1,
-                Math.round((allocatedTokens / Math.max(totalSegmentTokens, 1)) * words.length)
+                Math.round(
+                  (allocatedTokens / Math.max(totalSegmentTokens, 1)) *
+                    words.length
+                )
               )
             );
 
@@ -211,7 +236,11 @@ function buildFixedWordChunks(
   words: WordTiming[],
   wordsPerChunk: number
 ): CaptionChunk[] {
-  const rawChunks: Array<{ words: WordTiming[]; startMs: number; endMs: number }> = [];
+  const rawChunks: Array<{
+    words: WordTiming[];
+    startMs: number;
+    endMs: number;
+  }> = [];
   let buffer: WordTiming[] = [];
 
   for (const word of words) {
@@ -255,11 +284,13 @@ export const Captions: React.FC<CaptionsProps> = ({
   fadeOutBeforeEndFrames = 0,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const sceneDuration = useSceneDuration();
   const layout = useViewportLayout();
   const palette = THEME_PALETTES[theme];
+  const scale = layout.scaleFactor;
 
-  const maxChars = layout.isLandscape ? 155 : layout.isSquare ? 95 : 68;
+  const maxChars = layout.isLandscape ? 140 : layout.isSquare ? 86 : 62;
   const fallbackWordsPerChunk =
     captionStyle === 'subtitle-bar'
       ? Math.max(layout.wordsPerChunk, 8)
@@ -287,16 +318,17 @@ export const Captions: React.FC<CaptionsProps> = ({
   // Hide cleanly before TransitionSeries overlaps into the next scene
   const hideFromFrame =
     fadeOutBeforeEndFrames > 0
-      ? Math.max(1, durationInFrames - fadeOutBeforeEndFrames)
-      : durationInFrames;
+      ? Math.max(1, sceneDuration - fadeOutBeforeEndFrames)
+      : sceneDuration;
 
   if (frame >= hideFromFrame) {
     return null;
   }
 
-  const currentMs = (frame / fps) * 1000;
+  const currentMs = (frame / Math.max(fps, 1)) * 1000;
   const activeIndex = chunks.findIndex(
-    (chunk) => currentMs >= chunk.displayStartMs && currentMs < chunk.displayEndMs
+    (chunk) =>
+      currentMs >= chunk.displayStartMs && currentMs < chunk.displayEndMs
   );
 
   if (activeIndex === -1) {
@@ -310,21 +342,43 @@ export const Captions: React.FC<CaptionsProps> = ({
 
   const nextChunk = chunks[activeIndex + 1];
   const isLastChunk = activeIndex === chunks.length - 1;
+  const fadeInFrames = Math.max(1, Math.round(fps * 0.1));
+  const fadeOutFrames = Math.max(1, Math.round(fps * 0.14));
+
+  const transitionFadeOutOpacity =
+    fadeOutBeforeEndFrames > 0
+      ? interpolate(
+          frame,
+          [Math.max(0, hideFromFrame - fadeOutFrames), hideFromFrame],
+          [1, 0],
+          {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          }
+        )
+      : 1;
 
   if (captionStyle === 'subtitle-bar') {
     const text =
       activeChunk.text ?? activeChunk.words.map((w) => w.word).join(' ');
 
-    const chunkStartFrame = Math.floor((activeChunk.displayStartMs / 1000) * fps);
+    const chunkStartFrame = Math.floor(
+      (activeChunk.displayStartMs / 1000) * fps
+    );
     const chunkEndFrame = Math.floor((activeChunk.displayEndMs / 1000) * fps);
 
     const fadeInOpacity =
       activeIndex === 0
         ? 1
-        : interpolate(frame, [chunkStartFrame, chunkStartFrame + 6], [0, 1], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-          });
+        : interpolate(
+            frame,
+            [chunkStartFrame, chunkStartFrame + fadeInFrames],
+            [0, 1],
+            {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            }
+          );
 
     const hasPauseAfter =
       isLastChunk ||
@@ -332,19 +386,16 @@ export const Captions: React.FC<CaptionsProps> = ({
         nextChunk.startMs - activeChunk.displayEndMs > 180);
 
     const chunkFadeOutOpacity = hasPauseAfter
-      ? interpolate(frame, [chunkEndFrame - 8, chunkEndFrame], [1, 0], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        })
-      : 1;
-
-    const transitionFadeOutOpacity =
-      fadeOutBeforeEndFrames > 0
-        ? interpolate(frame, [hideFromFrame - 8, hideFromFrame], [1, 0], {
+      ? interpolate(
+          frame,
+          [Math.max(chunkStartFrame, chunkEndFrame - fadeOutFrames), chunkEndFrame],
+          [1, 0],
+          {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
-          })
-        : 1;
+          }
+        )
+      : 1;
 
     const opacity = Math.min(
       fadeInOpacity,
@@ -355,6 +406,10 @@ export const Captions: React.FC<CaptionsProps> = ({
     if (opacity <= 0.01) {
       return null;
     }
+
+    const subtitleFontSize = layout.isLandscape
+      ? Math.round(28 * scale)
+      : Math.max(Math.round(22 * scale), Math.round(layout.captionFontSize * 0.78));
 
     return (
       <div
@@ -367,24 +422,27 @@ export const Captions: React.FC<CaptionsProps> = ({
           justifyContent: 'center',
           pointerEvents: 'none',
           opacity,
+          zIndex: 25,
         }}
       >
         <div
           style={{
             backgroundColor: palette.captionBg,
-            border: '1px solid rgba(148, 163, 184, 0.24)',
-            borderRadius: 14,
-            padding: layout.isLandscape ? '12px 28px' : '12px 24px',
-            maxWidth: layout.isLandscape ? 1560 : '100%',
-            color: '#F8FAFC',
-            fontSize: layout.isLandscape
-              ? 28
-              : Math.max(24, Math.round(layout.captionFontSize * 0.82)),
+            border: `1px solid ${palette.captionBorder}`,
+            borderRadius: Math.round(14 * scale),
+            padding: `${Math.round(12 * scale)}px ${Math.round(
+              (layout.isLandscape ? 28 : 22) * scale
+            )}px`,
+            maxWidth: layout.isLandscape
+              ? Math.round(layout.width * 0.82)
+              : '100%',
+            color: palette.captionText,
+            fontSize: subtitleFontSize,
             fontWeight: 600,
             lineHeight: 1.38,
             textAlign: 'center',
             textWrap: 'balance',
-            boxShadow: '0 8px 28px rgba(0, 0, 0, 0.42)',
+            boxShadow: palette.shadow,
           }}
         >
           {text}
@@ -393,6 +451,7 @@ export const Captions: React.FC<CaptionsProps> = ({
     );
   }
 
+  // Karaoke Pill style
   const chunkStartFrame = Math.floor((activeChunk.startMs / 1000) * fps);
   const chunkPop = spring({
     frame: Math.max(0, frame - chunkStartFrame),
@@ -400,23 +459,44 @@ export const Captions: React.FC<CaptionsProps> = ({
     config: { damping: 16, stiffness: 220, mass: 0.7 },
   });
 
+  const activeWordTextColor = getContrastTextColor(accentColor);
+  const containerOpacity =
+    interpolate(chunkPop, [0, 0.3], [0.5, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }) * transitionFadeOutOpacity;
+
+  if (containerOpacity <= 0.01) {
+    return null;
+  }
+
+  const sideInset = layout.isLandscape
+    ? Math.round(layout.width * 0.075)
+    : layout.padX;
+  const showContainerBox =
+    layout.isLandscape || layout.isSquare || palette.isLight;
+
   return (
     <div
       style={{
         position: 'absolute',
-        left: layout.isLandscape ? 140 : 56,
-        right: layout.isLandscape ? 140 : 56,
+        left: sideInset,
+        right: sideInset,
         bottom: layout.captionBottom,
         display: 'flex',
         justifyContent: 'center',
         pointerEvents: 'none',
-        transform: `translate3d(0, ${interpolate(chunkPop, [0, 1], [14, 0]).toFixed(
-          2
-        )}px, 0) scale(${interpolate(chunkPop, [0, 1], [0.92, 1]).toFixed(4)})`,
-        opacity: interpolate(chunkPop, [0, 0.3], [0.5, 1], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        }),
+        zIndex: 25,
+        transform: `translate3d(0, ${interpolate(
+          chunkPop,
+          [0, 1],
+          [Math.round(14 * scale), 0]
+        ).toFixed(2)}px, 0) scale(${interpolate(
+          chunkPop,
+          [0, 1],
+          [0.92, 1]
+        ).toFixed(4)})`,
+        opacity: containerOpacity,
       }}
     >
       <div
@@ -425,23 +505,28 @@ export const Captions: React.FC<CaptionsProps> = ({
           flexWrap: 'wrap',
           justifyContent: 'center',
           alignItems: 'center',
-          columnGap: layout.isLandscape ? 10 : 14,
-          rowGap: layout.isLandscape ? 6 : 12,
+          columnGap: Math.round((layout.isLandscape ? 10 : 12) * scale),
+          rowGap: Math.round((layout.isLandscape ? 6 : 10) * scale),
           maxWidth: '100%',
-          ...(layout.isLandscape || layout.isSquare
+          ...(showContainerBox
             ? {
                 backgroundColor: palette.captionBg,
-                border: '1px solid rgba(148, 163, 184, 0.22)',
-                borderRadius: 18,
-                padding: '10px 26px',
+                border: `1px solid ${palette.captionBorder}`,
+                borderRadius: Math.round(18 * scale),
+                padding: `${Math.round(10 * scale)}px ${Math.round(24 * scale)}px`,
+                boxShadow: palette.shadow,
               }
             : {}),
         }}
       >
         {activeChunk.words.map((item, idx) => {
+          const nextWord = activeChunk.words[idx + 1];
+          const activeUntilMs = nextWord
+            ? Math.min(item.endMs + 60, nextWord.startMs)
+            : item.endMs + 60;
           const isActive =
-            currentMs >= item.startMs && currentMs <= item.endMs + 60;
-          const isSpoken = currentMs > item.endMs + 60;
+            currentMs >= item.startMs && currentMs < activeUntilMs;
+          const isSpoken = currentMs >= activeUntilMs;
 
           const wordStartFrame = Math.floor((item.startMs / 1000) * fps);
           const wordBounce = isActive
@@ -456,7 +541,7 @@ export const Captions: React.FC<CaptionsProps> = ({
             ? interpolate(
                 wordBounce,
                 [0, 1],
-                [1.0, layout.isLandscape ? 1.06 : 1.12]
+                [1.0, layout.isLandscape ? 1.06 : 1.1]
               )
             : 1.0;
 
@@ -469,23 +554,24 @@ export const Captions: React.FC<CaptionsProps> = ({
                 fontWeight: 800,
                 lineHeight: 1.18,
                 padding: isActive
-                  ? layout.isLandscape
-                    ? '4px 12px'
-                    : '6px 18px'
-                  : layout.isLandscape
-                    ? '4px 2px'
-                    : '6px 4px',
-                borderRadius: layout.isLandscape ? 10 : 16,
+                  ? `${Math.round((layout.isLandscape ? 4 : 6) * scale)}px ${Math.round(
+                      (layout.isLandscape ? 12 : 16) * scale
+                    )}px`
+                  : `${Math.round((layout.isLandscape ? 4 : 6) * scale)}px ${Math.round(
+                      (layout.isLandscape ? 2 : 4) * scale
+                    )}px`,
+                borderRadius: Math.round((layout.isLandscape ? 10 : 14) * scale),
                 backgroundColor: isActive ? accentColor : 'transparent',
                 color: isActive
-                  ? '#060A14'
+                  ? activeWordTextColor
                   : isSpoken
-                    ? '#FFFFFF'
+                    ? palette.captionText
                     : 'rgba(248, 250, 252, 0.86)',
                 transform: `scale(${activeScale.toFixed(4)})`,
-                textShadow: isActive
-                  ? 'none'
-                  : '0 4px 10px rgba(0, 0, 0, 0.95), 0 0 22px rgba(0, 0, 0, 0.85)',
+                textShadow:
+                  isActive || showContainerBox
+                    ? 'none'
+                    : '0 4px 10px rgba(0, 0, 0, 0.95), 0 0 22px rgba(0, 0, 0, 0.85)',
               }}
             >
               {item.word}

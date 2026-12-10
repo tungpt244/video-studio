@@ -3,8 +3,9 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { THEME_PALETTES, useViewportLayout } from '../core/layout';
 import type { CompareRowItem, ThemePreset } from '../core/types';
 
-interface ComparisonTableProps {
+export interface ComparisonTableProps {
   rows: CompareRowItem[];
+  criteriaHeader?: string;
   beforeHeader?: string;
   afterHeader?: string;
   theme?: ThemePreset;
@@ -12,14 +13,18 @@ interface ComparisonTableProps {
 
 export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   rows,
-  beforeHeader = '✕ Trước đây',
-  afterHeader = '✓ Giải pháp mới',
+  criteriaHeader = 'Criteria',
+  beforeHeader = 'Before',
+  afterHeader = 'After',
   theme = 'dark-tech',
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const layout = useViewportLayout();
   const palette = THEME_PALETTES[theme];
+  const scale = layout.scaleFactor;
+
+  const staggerStepFrames = Math.max(1, Math.round(fps * 0.25));
 
   return (
     <div
@@ -28,7 +33,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        gap: layout.isLandscape ? 18 : 16,
+        gap: Math.round((layout.isLandscape ? 16 : 14) * scale),
       }}
     >
       {layout.isLandscape ? (
@@ -36,36 +41,39 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
           style={{
             display: 'grid',
             gridTemplateColumns: '0.7fr 1fr 1.1fr',
-            gap: 20,
-            padding: '0 12px',
+            gap: Math.round(20 * scale),
+            padding: `0 ${Math.round(12 * scale)}px`,
           }}
         >
           <div
             style={{
               color: palette.textMuted,
-              fontSize: 18,
+              fontSize: Math.round(18 * scale),
               fontWeight: 800,
               textTransform: 'uppercase',
+              letterSpacing: '0.05em',
             }}
           >
-            Tiêu chí
+            {criteriaHeader}
           </div>
           <div
             style={{
-              color: '#FB923C',
-              fontSize: 20,
+              color: palette.dangerText,
+              fontSize: Math.round(20 * scale),
               fontWeight: 800,
               textTransform: 'uppercase',
+              letterSpacing: '0.04em',
             }}
           >
             {beforeHeader}
           </div>
           <div
             style={{
-              color: '#34D399',
-              fontSize: 20,
+              color: palette.successText,
+              fontSize: Math.round(20 * scale),
               fontWeight: 800,
               textTransform: 'uppercase',
+              letterSpacing: '0.04em',
             }}
           >
             {afterHeader}
@@ -75,11 +83,15 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 
       {rows.map((row, idx) => {
         const rowSpring = spring({
-          frame: Math.max(0, frame - idx * 16),
+          frame: Math.max(0, frame - idx * staggerStepFrames),
           fps,
           config: { damping: 18, stiffness: 140 },
         });
-        const translateY = interpolate(rowSpring, [0, 1], [24, 0]);
+        const translateY = interpolate(
+          rowSpring,
+          [0, 1],
+          [Math.round(24 * scale), 0]
+        );
 
         return (
           <div
@@ -90,12 +102,15 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                 ? '0.7fr 1fr 1.1fr'
                 : undefined,
               flexDirection: layout.isLandscape ? undefined : 'column',
-              gap: layout.isLandscape ? 20 : 10,
+              gap: Math.round((layout.isLandscape ? 20 : 10) * scale),
               alignItems: layout.isLandscape ? 'center' : 'stretch',
-              padding: layout.isLandscape ? '20px 24px' : '16px 20px',
-              borderRadius: 18,
+              padding: layout.isLandscape
+                ? `${Math.round(18 * scale)}px ${Math.round(24 * scale)}px`
+                : `${Math.round(16 * scale)}px ${Math.round(20 * scale)}px`,
+              borderRadius: Math.round(18 * scale),
               backgroundColor: palette.surface,
               border: `1.5px solid ${palette.surfaceBorder}`,
+              boxShadow: palette.shadow,
               opacity: rowSpring,
               transform: `translate3d(0, ${translateY.toFixed(1)}px, 0)`,
             }}
@@ -103,34 +118,37 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
             <div
               style={{
                 color: palette.textPrimary,
-                fontSize: layout.isLandscape ? 22 : 24,
+                fontSize: Math.round((layout.isLandscape ? 22 : 24) * scale),
                 fontWeight: 800,
+                lineHeight: 1.25,
               }}
             >
               {row.criteria}
             </div>
             <div
               style={{
-                padding: '10px 14px',
-                borderRadius: 12,
-                backgroundColor: 'rgba(249, 115, 22, 0.12)',
-                border: '1px solid rgba(249, 115, 22, 0.3)',
-                color: '#FED7AA',
-                fontSize: layout.isLandscape ? 19 : 20,
+                padding: `${Math.round(10 * scale)}px ${Math.round(14 * scale)}px`,
+                borderRadius: Math.round(12 * scale),
+                backgroundColor: palette.beforeBg,
+                border: `1px solid ${palette.beforeBorder}`,
+                color: palette.beforeText,
+                fontSize: Math.round((layout.isLandscape ? 19 : 20) * scale),
                 fontWeight: 600,
+                lineHeight: 1.35,
               }}
             >
               {layout.isLandscape ? row.before : `${beforeHeader}: ${row.before}`}
             </div>
             <div
               style={{
-                padding: '10px 14px',
-                borderRadius: 12,
-                backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                border: '1px solid rgba(16, 185, 129, 0.45)',
-                color: '#A7F3D0',
-                fontSize: layout.isLandscape ? 19 : 20,
+                padding: `${Math.round(10 * scale)}px ${Math.round(14 * scale)}px`,
+                borderRadius: Math.round(12 * scale),
+                backgroundColor: palette.afterBg,
+                border: `1px solid ${palette.afterBorder}`,
+                color: palette.afterText,
+                fontSize: Math.round((layout.isLandscape ? 19 : 20) * scale),
                 fontWeight: 700,
+                lineHeight: 1.35,
               }}
             >
               {layout.isLandscape ? row.after : `${afterHeader}: ${row.after}`}

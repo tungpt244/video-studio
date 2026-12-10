@@ -34,7 +34,7 @@ function generateBgmTech(durationSec: number): Float32Array {
   const totalSamples = Math.floor(durationSec * SAMPLE_RATE);
   const samples = new Float32Array(totalSamples);
 
-  // Lo-fi ambient chord progression: Am9 -> Fmaj7 -> Cmaj7 -> G6
+  // Lo-fi ambient chord progression: Am9 -> Fmaj7 -> Cmaj7 -> G6 (16s full cycle)
   const chords: number[][] = [
     [110.0, 220.0, 261.63, 329.63, 493.88],
     [87.31, 174.61, 220.0, 261.63, 329.63],
@@ -54,9 +54,7 @@ function generateBgmTech(durationSec: number): Float32Array {
     const nextChordIdx = (chordIdx + 1) % chords.length;
     const localPhase = chordFloat - chordIdx;
 
-    // Smooth crossfade between chords at the last 25% of each bar
-    const crossfade =
-      localPhase > 0.75 ? (localPhase - 0.75) / 0.25 : 0;
+    const crossfade = localPhase > 0.75 ? (localPhase - 0.75) / 0.25 : 0;
 
     const currentChord = chords[chordIdx] ?? chords[0]!;
     const nextChord = chords[nextChordIdx] ?? chords[0]!;
@@ -75,13 +73,9 @@ function generateBgmTech(durationSec: number): Float32Array {
       raw += s1 * (1 - crossfade) + s2 * crossfade;
     }
 
-    // Gentle rhythmic pulse (subtle sidechain feel at 120 BPM)
     const beatPulse = 0.82 + 0.18 * Math.sin(2 * Math.PI * 2.0 * t - Math.PI / 2);
-
-    // One-pole lowpass filter for warm lo-fi tone
     lastLowpass = lastLowpass + alpha * (raw - lastLowpass);
 
-    // Seamless fade-in and fade-out
     let edgeEnv = 1;
     if (t < fadeEdgeSec) {
       edgeEnv = t / fadeEdgeSec;
@@ -99,7 +93,6 @@ function generateWhoosh(durationSec: number): Float32Array {
   const totalSamples = Math.floor(durationSec * SAMPLE_RATE);
   const samples = new Float32Array(totalSamples);
 
-  // Deterministic pseudo-random generator for clean filtered noise
   let seed = 1337;
   let lp1 = 0;
   let lp2 = 0;
@@ -181,7 +174,7 @@ function generateBgmCosmos(durationSec: number): Float32Array {
   const totalSamples = Math.floor(durationSec * SAMPLE_RATE);
   const samples = new Float32Array(totalSamples);
 
-  // Cosmic Ambient progression: Dm9 -> Bbmaj7 -> Fmaj7 -> Csus2
+  // Cosmic Ambient progression: Dm9 -> Bbmaj7 -> Fmaj7 -> Csus2 (24s full cycle)
   const chords: number[][] = [
     [73.42, 146.83, 220.0, 261.63, 329.63],
     [58.27, 116.54, 174.61, 220.0, 293.66],
@@ -221,7 +214,6 @@ function generateBgmCosmos(durationSec: number): Float32Array {
       raw += s1 * (1 - crossfade) + s2 * crossfade;
     }
 
-    // Slow celestial breathing swell
     const swell = 0.78 + 0.22 * Math.sin(2 * Math.PI * 0.25 * t);
     const shimmer =
       Math.sin(2 * Math.PI * 587.33 * t) *
@@ -243,24 +235,42 @@ function generateBgmCosmos(durationSec: number): Float32Array {
   return samples;
 }
 
+async function fileExists(targetPath: string): Promise<boolean> {
+  try {
+    await fs.access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const skipExisting = args.includes('--skip-existing');
+
   const bgmDir = path.join(process.cwd(), 'public', 'assets', 'bgm');
   const sfxDir = path.join(process.cwd(), 'public', 'assets', 'sfx');
   await fs.mkdir(bgmDir, { recursive: true });
   await fs.mkdir(sfxDir, { recursive: true });
 
-  const assets: Array<{ dir: string; name: string; data: Float32Array }> = [
-    { dir: bgmDir, name: 'bgm-tech.wav', data: generateBgmTech(35) },
-    { dir: bgmDir, name: 'bgm-cosmos.wav', data: generateBgmCosmos(48) },
-    { dir: sfxDir, name: 'whoosh.wav', data: generateWhoosh(0.35) },
-    { dir: sfxDir, name: 'pop.wav', data: generatePop(0.12) },
-    { dir: sfxDir, name: 'click.wav', data: generateClick(0.06) },
-    { dir: sfxDir, name: 'chime.wav', data: generateChime(0.42) },
+  const assets: Array<{ dir: string; name: string; build: () => Float32Array }> = [
+    // 32s = 2 exact 16s chord cycles for seamless looping
+    { dir: bgmDir, name: 'bgm-tech.wav', build: () => generateBgmTech(32) },
+    // 48s = 2 exact 24s chord cycles for seamless looping
+    { dir: bgmDir, name: 'bgm-cosmos.wav', build: () => generateBgmCosmos(48) },
+    { dir: sfxDir, name: 'whoosh.wav', build: () => generateWhoosh(0.35) },
+    { dir: sfxDir, name: 'pop.wav', build: () => generatePop(0.12) },
+    { dir: sfxDir, name: 'click.wav', build: () => generateClick(0.06) },
+    { dir: sfxDir, name: 'chime.wav', build: () => generateChime(0.42) },
   ];
 
   for (const asset of assets) {
     const outPath = path.join(asset.dir, asset.name);
-    const wavBuffer = encodeWavPcm16(asset.data, SAMPLE_RATE);
+    if (skipExisting && (await fileExists(outPath))) {
+      console.log(`Skipped existing ${outPath}`);
+      continue;
+    }
+    const wavBuffer = encodeWavPcm16(asset.build(), SAMPLE_RATE);
     await fs.writeFile(outPath, wavBuffer);
     console.log(`Generated ${outPath} (${(wavBuffer.byteLength / 1024).toFixed(1)} KB)`);
   }

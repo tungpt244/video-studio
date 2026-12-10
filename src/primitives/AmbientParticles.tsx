@@ -1,39 +1,53 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { withAlpha } from '../core/assets';
 
-interface AmbientParticlesProps {
+export interface AmbientParticlesProps {
   accentColor: string;
 }
 
 interface ParticleSpec {
   id: number;
-  baseX: number;
-  baseY: number;
+  baseXRatio: number;
+  baseYRatio: number;
   size: number;
-  speedX: number;
-  speedY: number;
+  speedXPerSec: number;
+  speedYPerSec: number;
   phase: number;
   opacity: number;
 }
 
 const PARTICLES: ParticleSpec[] = Array.from({ length: 14 }, (_, index) => ({
   id: index,
-  baseX: ((index * 173) % 960) + 60,
-  baseY: ((index * 277) % 1680) + 120,
+  baseXRatio: (((index * 173) % 900) + 50) / 1000,
+  baseYRatio: (((index * 277) % 900) + 50) / 1000,
   size: 4 + (index % 4) * 2.5,
-  speedX: ((index % 2 === 0 ? 1 : -1) * (0.35 + (index % 3) * 0.22)),
-  speedY: -(0.55 + (index % 4) * 0.25),
+  speedXPerSec: (index % 2 === 0 ? 1 : -1) * (20 + (index % 3) * 14),
+  speedYPerSec: -(32 + (index % 4) * 16),
   phase: index * 0.85,
   opacity: 0.16 + (index % 4) * 0.08,
 }));
 
-export const AmbientParticles: React.FC<AmbientParticlesProps> = ({ accentColor }) => {
+export const AmbientParticles: React.FC<AmbientParticlesProps> = ({
+  accentColor,
+}) => {
   const frame = useCurrentFrame();
+  const { width, height, fps } = useVideoConfig();
+  const timeSec = frame / Math.max(fps, 1);
+  const scale = Math.min(width, height) / 1080;
 
-  const beamX = interpolate(frame % 360, [0, 360], [-360, 1280], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  const sweepPeriodSec = 6;
+  const sweepProgress = (timeSec % sweepPeriodSec) / sweepPeriodSec;
+  const beamWidth = Math.round(340 * scale);
+  const beamX = interpolate(
+    sweepProgress,
+    [0, 1],
+    [-beamWidth * 1.2, width + beamWidth * 0.6],
+    {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }
+  );
 
   return (
     <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
@@ -41,21 +55,27 @@ export const AmbientParticles: React.FC<AmbientParticlesProps> = ({ accentColor 
       <div
         style={{
           position: 'absolute',
-          top: -200,
+          top: -Math.round(height * 0.15),
           left: 0,
-          width: 340,
-          height: 2400,
-          background: `linear-gradient(90deg, transparent 0%, ${accentColor}12 50%, transparent 100%)`,
-          transform: `translate3d(${beamX}px, 0, 0) rotate(14deg)`,
+          width: beamWidth,
+          height: Math.round(height * 1.35),
+          background: `linear-gradient(90deg, transparent 0%, ${withAlpha(
+            accentColor,
+            0.08
+          )} 50%, transparent 100%)`,
+          transform: `translate3d(${beamX.toFixed(1)}px, 0, 0) rotate(14deg)`,
         }}
       />
 
       {PARTICLES.map((p) => {
-        const dx = p.speedX * frame + Math.sin(frame * 0.03 + p.phase) * 18;
-        const dy = p.speedY * frame;
-        const x = ((p.baseX + dx) % 1080 + 1080) % 1080;
-        const y = ((p.baseY + dy) % 1920 + 1920) % 1920;
-        const pulse = 0.75 + 0.25 * Math.sin(frame * 0.06 + p.phase);
+        const dx =
+          p.speedXPerSec * timeSec * scale +
+          Math.sin(timeSec * 1.8 + p.phase) * 18 * scale;
+        const dy = p.speedYPerSec * timeSec * scale;
+        const x = (((p.baseXRatio * width + dx) % width) + width) % width;
+        const y = (((p.baseYRatio * height + dy) % height) + height) % height;
+        const pulse = 0.75 + 0.25 * Math.sin(timeSec * 3.6 + p.phase);
+        const dotSize = Math.max(2, p.size * scale);
 
         return (
           <div
@@ -64,12 +84,12 @@ export const AmbientParticles: React.FC<AmbientParticlesProps> = ({ accentColor 
               position: 'absolute',
               left: 0,
               top: 0,
-              width: p.size,
-              height: p.size,
+              width: dotSize,
+              height: dotSize,
               borderRadius: '50%',
               backgroundColor: accentColor,
               opacity: p.opacity * pulse,
-              boxShadow: `0 0 ${p.size * 3}px ${accentColor}`,
+              boxShadow: `0 0 ${(dotSize * 3).toFixed(1)}px ${accentColor}`,
               transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`,
             }}
           />

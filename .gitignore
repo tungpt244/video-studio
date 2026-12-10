@@ -1,22 +1,35 @@
 # Dependencies
 node_modules/
-.pnpm-store/
 
 # Rendered videos & preview frames
 out/
+.remotion/
 
 # Local agent memory & personal settings
 memory/
 .claude/settings.local.json
+
+# Archived local demo projects & packs (keep base repo clean)
+public/projects/webview-dev-workflow/
+public/projects/luoc-su-thoi-gian/
+public/projects/demo-react-tips/
+src/packs/webview/
+src/packs/cosmos/
+src/packs/react-tree/
 
 # TTS caches & environment secrets
 **/.tts-cache.json
 .env
 .env.*
 
+# Python caches & virtual environments
+__pycache__/
+*.pyc
+.venv/
+
 # OS & Logs
 .DS_Store
 Thumbs.db
+Desktop.ini
 *.log
 npm-debug.log*
-pnpm-debug.log*

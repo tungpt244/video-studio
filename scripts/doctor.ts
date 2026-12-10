@@ -1,24 +1,23 @@
-import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
+import { REQUIRED_SHARED_ASSETS } from '../src/core/constants';
+import {
+  detectNpmVersion,
+  detectPythonEdgeTts,
+  detectUvBinary,
+  runRemotion,
+  runTsx,
+} from './lib/exec';
 
 interface CheckResult {
   name: string;
   ok: boolean;
+  required: boolean;
   detail: string;
 }
 
-function checkCmd(bin: string, args: string[]): { ok: boolean; output: string } {
-  const res = spawnSync(bin, args, {
-    encoding: 'utf-8',
-    shell: process.platform === 'win32',
-  });
-  const text = (res.stdout || res.stderr || '').trim().split('\n')[0] || '';
-  return { ok: !res.error && res.status === 0, output: text };
-}
-
 function main(): void {
+  const projectRoot = process.cwd();
   const results: CheckResult[] = [];
 
   // 1. Node.js >= 20
@@ -26,111 +25,105 @@ function main(): void {
   results.push({
     name: 'Node.js (>= 20)',
     ok: nodeMajor >= 20,
+    required: true,
     detail: `v${process.versions.node}`,
   });
 
-  // 2. Remotion CLI & package alignment
-  const remotionRes = spawnSync('npx', ['remotion', 'versions'], {
-    encoding: 'utf-8',
-    shell: process.platform === 'win32',
+  // 2. npm >= 10
+  const npmInfo = detectNpmVersion();
+  const npmMajor = Number.parseInt(npmInfo.version.split('.')[0] ?? '0', 10);
+  results.push({
+    name: 'npm (>= 10)',
+    ok: npmInfo.ok && npmMajor >= 10,
+    required: false,
+    detail: npmInfo.ok ? `v${npmInfo.version}` : 'Not detected (ensure npm >= 10 is installed)',
   });
+
+  // 3. Remotion CLI & exact version alignment
+  const remotionRes = runRemotion(['versions'], { cwd: projectRoot });
   const remotionOut = remotionRes.stdout || remotionRes.stderr || '';
   const verMatch = remotionOut.match(/On version:\s*([^\r\n]+)/);
   const remotionOk = !remotionRes.error && remotionRes.status === 0;
   results.push({
-    name: 'Remotion CLI',
+    name: 'Remotion CLI & Versions',
     ok: remotionOk,
+    required: true,
     detail: remotionOk
       ? verMatch
         ? `remotion ${verMatch[1].trim()}`
-        : 'Installed'
-      : 'Missing or mismatched versions (run pnpm install)',
+        : 'Aligned'
+      : 'Missing or mismatched versions (run `npm install`)',
   });
 
-  // 3. Edge TTS runtime (uv or python edge_tts)
-  const uvCandidates = [
-    'uv',
-    path.join(os.homedir(), '.local', 'bin', 'uv'),
-    path.join(os.homedir(), '.cargo', 'bin', 'uv'),
-  ];
-  let ttsDetail = '';
-  let ttsOk = false;
+  // 4. Remotion bundled FFmpeg
+  const ffmpegRes = runRemotion(['ffmpeg', '-version'], { cwd: projectRoot });
+  const ffmpegLine =
+    (ffmpegRes.stdout || ffmpegRes.stderr || '').trim().split(/\r?\n/)[0] || '';
+  const ffmpegOk = !ffmpegRes.error && ffmpegRes.status === 0;
+  results.push({
+    name: 'Remotion FFmpeg',
+    ok: ffmpegOk,
+    required: true,
+    detail: ffmpegOk ? ffmpegLine : 'Unavailable (run `npm install` or verify Remotion binary cache)',
+  });
 
-  for (const candidate of uvCandidates) {
-    const res = checkCmd(candidate, ['--version']);
-    if (res.ok) {
-      ttsOk = true;
-      ttsDetail = `${res.output} (${candidate})`;
-      break;
-    }
-  }
-
-  if (!ttsOk) {
-    const pyBins = process.platform === 'win32' ? ['python', 'py'] : ['python3', 'python'];
-    for (const py of pyBins) {
-      const res = checkCmd(py, ['-c', 'import edge_tts; print(edge_tts.__version__)']);
-      if (res.ok) {
-        ttsOk = true;
-        ttsDetail = `${py} edge-tts ${res.output}`;
-        break;
-      }
-    }
-  }
+  // 5. Edge TTS runtime (uv or Python >= 3.10 + edge-tts >= 7.3.0)
+  const uv = detectUvBinary();
+  const py = uv ? null : detectPythonEdgeTts();
+  const ttsOk = Boolean(uv || py);
+  const ttsDetail = uv
+    ? `${uv.version} (${uv.bin})`
+    : py
+      ? `${py.bin} (Python ${py.pythonVersion}, edge-tts ${py.edgeTtsVersion})`
+      : 'Not found — install uv (https://docs.astral.sh/uv/) or Python >= 3.10 + `pip install "edge-tts>=7.3.0"` (optional for custom audio / OpenAI)';
 
   results.push({
-    name: 'Edge TTS Runtime (uv / python edge-tts)',
+    name: 'Edge TTS Runtime',
     ok: ttsOk,
-    detail: ttsOk
-      ? ttsDetail
-      : 'Not found — install uv (https://docs.astral.sh/uv/) or `pip install edge-tts` (optional if using custom audio or OPENAI_API_KEY)',
+    required: false,
+    detail: ttsDetail,
   });
 
-  // 4. Shared BGM & SFX assets (auto-generate if missing)
-  const projectRoot = process.cwd();
-  const requiredAssets = [
-    'public/assets/bgm/bgm-tech.wav',
-    'public/assets/bgm/bgm-cosmos.wav',
-    'public/assets/sfx/whoosh.wav',
-    'public/assets/sfx/pop.wav',
-    'public/assets/sfx/click.wav',
-    'public/assets/sfx/chime.wav',
-  ];
-  const missingAssets = requiredAssets.filter(
+  // 6. Shared BGM & SFX assets (auto-generate missing files without overwriting custom ones)
+  const missingAssets = REQUIRED_SHARED_ASSETS.filter(
     (rel) => !fs.existsSync(path.join(projectRoot, rel))
   );
 
   if (missingAssets.length > 0) {
-    console.log(`Missing ${missingAssets.length} shared audio asset(s). Generating via gen:sfx...`);
-    const genRes = spawnSync('npx', ['tsx', 'scripts/generate-sfx.ts'], {
-      cwd: projectRoot,
-      stdio: 'inherit',
-      shell: process.platform === 'win32',
-    });
+    console.log(
+      `Missing ${missingAssets.length} shared audio asset(s). Generating missing files via gen:sfx...`
+    );
+    const genRes = runTsx(
+      path.join(projectRoot, 'scripts', 'generate-sfx.ts'),
+      ['--skip-existing'],
+      { cwd: projectRoot, stdio: 'inherit' }
+    );
+    const genOk = !genRes.error && genRes.status === 0;
     results.push({
       name: 'Shared BGM/SFX Assets',
-      ok: genRes.status === 0,
-      detail: genRes.status === 0 ? 'Generated successfully' : 'Failed to generate assets',
+      ok: genOk,
+      required: true,
+      detail: genOk
+        ? `Generated ${missingAssets.length} missing file(s) (${REQUIRED_SHARED_ASSETS.length}/${REQUIRED_SHARED_ASSETS.length} ready)`
+        : 'Failed to generate missing audio assets',
     });
   } else {
     results.push({
       name: 'Shared BGM/SFX Assets',
       ok: true,
-      detail: `${requiredAssets.length}/${requiredAssets.length} files ready`,
+      required: true,
+      detail: `${REQUIRED_SHARED_ASSETS.length}/${REQUIRED_SHARED_ASSETS.length} files ready`,
     });
   }
 
   console.log('\n=== Video Studio Environment Check ===');
   for (const item of results) {
-    const icon = item.ok ? '[OK]  ' : '[WARN]';
+    const icon = item.ok ? '[OK]  ' : item.required ? '[FAIL]' : '[WARN]';
     console.log(`${icon} ${item.name}: ${item.detail}`);
   }
   console.log('');
 
-  const hardFailure = results
-    .filter((r) => r.name.startsWith('Node.js') || r.name.startsWith('Remotion'))
-    .some((r) => !r.ok);
-
-  if (hardFailure) {
+  if (results.some((r) => r.required && !r.ok)) {
     process.exit(1);
   }
 }

@@ -13,5 +13,12 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": ["src", "scripts", "remotion.config.ts"]
+  "include": ["src", "scripts", "remotion.config.ts"],
+  "exclude": [
+    "node_modules",
+    "out",
+    "src/packs/cosmos",
+    "src/packs/webview",
+    "src/packs/react-tree"
+  ]
 }

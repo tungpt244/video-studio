@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { Suspense, useEffect, useMemo } from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -8,11 +8,12 @@ import {
   AbsoluteFill,
   Easing,
   interpolate,
-  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { useViewportLayout } from '../core/layout';
+import { useSceneContext, useSceneDuration } from '../core/SceneContext';
+import { resolveAssetSrc } from '../core/assets';
+import { THEME_PALETTES, useViewportLayout } from '../core/layout';
 import type { SceneItem, ThemePreset } from '../core/types';
 import { Backdrop } from '../primitives/Backdrop';
 import { SceneHeader } from '../primitives/SceneHeader';
@@ -38,14 +39,32 @@ const StudioEnvironment: React.FC = () => {
   return null;
 };
 
+function disposeObject3D(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      obj.geometry?.dispose();
+      const materials = Array.isArray(obj.material)
+        ? obj.material
+        : [obj.material];
+      for (const mat of materials) {
+        if (mat && typeof mat.dispose === 'function') {
+          mat.dispose();
+        }
+      }
+    }
+  });
+}
+
 const GlbModel: React.FC<{
   modelPath: string;
   rotations: number;
   offsetX: number;
-}> = ({ modelPath, rotations, offsetX }) => {
+  sceneDuration: number;
+}> = ({ modelPath, rotations, offsetX, sceneDuration }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const gltf = useLoader(GLTFLoader, staticFile(modelPath));
+  const { fps } = useVideoConfig();
+  const modelUrl = resolveAssetSrc(modelPath);
+  const gltf = useLoader(GLTFLoader, modelUrl);
 
   const modelScene = useMemo(() => {
     const root = gltf.scene.clone(true);
@@ -68,15 +87,26 @@ const GlbModel: React.FC<{
     return root;
   }, [gltf.scene]);
 
-  const entranceScale = interpolate(frame, [0, 1.2 * fps], [0.65, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.spring({ damping: 180 }),
-  });
+  useEffect(() => {
+    return () => {
+      disposeObject3D(modelScene);
+    };
+  }, [modelScene]);
+
+  const entranceScale = interpolate(
+    frame,
+    [0, Math.max(1, 1.2 * fps)],
+    [0.65, 1],
+    {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+      easing: Easing.spring({ damping: 180 }),
+    }
+  );
 
   const rotationY = interpolate(
     frame,
-    [0, Math.max(durationInFrames, 1)],
+    [0, Math.max(sceneDuration, 1)],
     [-0.4, -0.4 + Math.PI * 2 * rotations],
     {
       extrapolateLeft: 'clamp',
@@ -84,8 +114,9 @@ const GlbModel: React.FC<{
     }
   );
 
-  const rotationX = 0.08 + Math.sin((frame / Math.max(fps, 1)) * 0.9) * 0.06;
-  const floatY = Math.sin((frame / Math.max(fps, 1)) * 1.4) * 0.05;
+  const timeSec = frame / Math.max(fps, 1);
+  const rotationX = 0.08 + Math.sin(timeSec * 0.9) * 0.06;
+  const floatY = Math.sin(timeSec * 1.4) * 0.05;
 
   return (
     <group
@@ -98,7 +129,7 @@ const GlbModel: React.FC<{
   );
 };
 
-interface Model3DSceneProps {
+export interface Model3DSceneProps {
   scene: SceneItem;
   accentColor: string;
   theme?: ThemePreset;
@@ -110,8 +141,20 @@ export const Model3DScene: React.FC<Model3DSceneProps> = ({
   theme = 'dark-tech',
 }) => {
   const layout = useViewportLayout();
+  const sceneDuration = useSceneDuration();
+  const ctx = useSceneContext();
+  const palette = THEME_PALETTES[theme];
+  const scale = layout.scaleFactor;
+
   const modelPath = scene.model3d?.modelPath;
   const rotations = scene.model3d?.rotations ?? 1;
+
+  // Pull camera further back on portrait/square so 3D models never clip horizontally
+  const cameraZ = layout.isLandscape ? 4.1 : layout.isSquare ? 4.7 : 5.6;
+  const hasCaptions = ctx.captionStyle !== 'none';
+  const chipBottom = hasCaptions
+    ? layout.captionReserve + Math.round(16 * scale)
+    : Math.round(layout.padX * 0.9);
 
   return (
     <AbsoluteFill>
@@ -125,20 +168,33 @@ export const Model3DScene: React.FC<Model3DSceneProps> = ({
         <ThreeCanvas
           width={layout.width}
           height={layout.height}
-          camera={{ position: [0, 0.1, 4.1], fov: 38 }}
+          camera={{ position: [0, 0.1, cameraZ], fov: 38 }}
           style={{ position: 'absolute', inset: 0 }}
         >
           <StudioEnvironment />
-          <ambientLight intensity={0.45} />
-          <hemisphereLight args={['#E0F2FE', '#0F172A', 0.6]} />
-          <directionalLight position={[4, 5, 4]} intensity={1.8} />
-          <pointLight position={[-3, 2, 2]} intensity={1.4} color={accentColor} />
-          <pointLight position={[3, -2, -2]} intensity={1.2} color="#6366F1" />
-          <GlbModel
-            modelPath={modelPath}
-            rotations={rotations}
-            offsetX={layout.isLandscape ? 0.85 : 0}
+          <ambientLight intensity={palette.isLight ? 0.65 : 0.45} />
+          <hemisphereLight
+            args={[
+              palette.isLight ? '#FFFFFF' : '#E0F2FE',
+              palette.isLight ? '#CBD5E1' : '#0F172A',
+              0.65,
+            ]}
           />
+          <directionalLight position={[4, 5, 4]} intensity={1.8} />
+          <pointLight
+            position={[-3, 2, 2]}
+            intensity={1.4}
+            color={accentColor}
+          />
+          <pointLight position={[3, -2, -2]} intensity={1.2} color="#6366F1" />
+          <Suspense fallback={null}>
+            <GlbModel
+              modelPath={modelPath}
+              rotations={rotations}
+              offsetX={layout.isLandscape ? 0.85 : 0}
+              sceneDuration={sceneDuration}
+            />
+          </Suspense>
         </ThreeCanvas>
       ) : null}
 
@@ -155,14 +211,17 @@ export const Model3DScene: React.FC<Model3DSceneProps> = ({
           style={{
             position: 'absolute',
             left: layout.padX,
-            bottom: layout.captionBottom + 96,
-            padding: '10px 20px',
-            borderRadius: 12,
-            backgroundColor: 'rgba(15, 23, 42, 0.78)',
-            border: '1px solid rgba(148, 163, 184, 0.24)',
-            color: '#94A3B8',
-            fontSize: 20,
+            bottom: chipBottom,
+            maxWidth: `calc(100% - ${layout.padX * 2}px)`,
+            padding: `${Math.round(10 * scale)}px ${Math.round(20 * scale)}px`,
+            borderRadius: Math.round(12 * scale),
+            backgroundColor: palette.surface,
+            border: `1px solid ${palette.surfaceBorder}`,
+            boxShadow: palette.shadow,
+            color: palette.textMuted,
+            fontSize: Math.round(20 * scale),
             fontWeight: 600,
+            zIndex: 5,
           }}
         >
           {scene.model3d.specChip}

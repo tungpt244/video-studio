@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -9,10 +8,11 @@ import {
   downloadVideoMattingModel,
   separateVideoLayers,
 } from '@remotion/video-matting';
+import { runRemotion } from './lib/exec';
 
 function getArgValue(args: string[], prefix: string, fallback: string): string {
   const match = args.find((a) => a.startsWith(prefix));
-  return match ? match.slice(prefix.length) : fallback;
+  return match ? match.slice(prefix.length).trim() : fallback;
 }
 
 async function main(): Promise<void> {
@@ -23,15 +23,24 @@ async function main(): Promise<void> {
 
   if (!inputPath || !outputPath) {
     console.error(
-      'Usage: pnpm matte:video <input-mp4> <output-webm> [--start=0] [--duration=5] [--fps=24] [--scale=360:640]'
+      'Usage: npm run matte:video -- <input-mp4> <output-webm> [--start=0] [--duration=5] [--fps=24] [--scale=-2:640]'
     );
+    process.exit(1);
+  }
+
+  const absInput = path.resolve(inputPath);
+  try {
+    await fs.access(absInput);
+  } catch {
+    console.error(`Input video not found: ${absInput}`);
     process.exit(1);
   }
 
   const start = getArgValue(args, '--start=', '0');
   const duration = getArgValue(args, '--duration=', '5');
   const fps = getArgValue(args, '--fps=', '24');
-  const scale = getArgValue(args, '--scale=', '360:640');
+  // Preserve original aspect ratio by default (-2 keeps width even for yuv420p)
+  const scale = getArgValue(args, '--scale=', '-2:640');
 
   registerMediabunnyServer();
   const support = await canUseVideoMatting({ model: 'modnet' });
@@ -41,40 +50,44 @@ async function main(): Promise<void> {
   }
 
   const tempTrimPath = path.join(os.tmpdir(), `matte-src-${Date.now()}.mp4`);
-  const ffmpegRes = spawnSync(
-    'npx',
-    [
-      'remotion',
-      'ffmpeg',
-      '-y',
-      '-ss',
-      start,
-      '-t',
-      duration,
-      '-i',
-      path.resolve(inputPath),
-      '-vf',
-      `scale=${scale}`,
-      '-c:v',
-      'libx264',
-      '-pix_fmt',
-      'yuv420p',
-      '-r',
-      fps,
-      '-c:a',
-      'aac',
-      tempTrimPath,
-    ],
-    { stdio: 'inherit', shell: process.platform === 'win32' }
-  );
-
-  if (ffmpegRes.status !== 0) {
-    process.exit(ffmpegRes.status ?? 1);
-  }
+  let modelLoaded = false;
 
   try {
+    const ffmpegRes = runRemotion(
+      [
+        'ffmpeg',
+        '-y',
+        '-ss',
+        start,
+        '-t',
+        duration,
+        '-i',
+        absInput,
+        '-vf',
+        `scale=${scale}`,
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        '-r',
+        fps,
+        '-c:a',
+        'aac',
+        tempTrimPath,
+      ],
+      { stdio: 'inherit' }
+    );
+
+    if (ffmpegRes.error) {
+      throw ffmpegRes.error;
+    }
+    if (ffmpegRes.status !== 0) {
+      process.exit(ffmpegRes.status ?? 1);
+    }
+
     console.log('Ensuring modnet model...');
     await downloadVideoMattingModel({ model: 'modnet' });
+    modelLoaded = true;
 
     console.log('Separating foreground person...');
     let lastPct = -1;
@@ -97,18 +110,23 @@ async function main(): Promise<void> {
       },
     });
 
-    const blob = await foreground.getBlob();
-    const buffer = Buffer.from(await blob.arrayBuffer());
-    const absOut = path.resolve(outputPath);
-    await fs.mkdir(path.dirname(absOut), { recursive: true });
-    await fs.writeFile(absOut, buffer);
-
-    base.dispose();
-    foreground.dispose();
-    await disposeVideoMattingModel({ model: 'modnet' });
-
-    console.log(`Saved matted WebM -> ${absOut} (${(buffer.length / 1024).toFixed(1)} KB)`);
+    try {
+      const blob = await foreground.getBlob();
+      const buffer = Buffer.from(await blob.arrayBuffer());
+      const absOut = path.resolve(outputPath);
+      await fs.mkdir(path.dirname(absOut), { recursive: true });
+      await fs.writeFile(absOut, buffer);
+      console.log(
+        `Saved matted WebM -> ${absOut} (${(buffer.length / 1024).toFixed(1)} KB)`
+      );
+    } finally {
+      base.dispose();
+      foreground.dispose();
+    }
   } finally {
+    if (modelLoaded) {
+      await disposeVideoMattingModel({ model: 'modnet' }).catch(() => undefined);
+    }
     await fs.rm(tempTrimPath, { force: true });
   }
 }
